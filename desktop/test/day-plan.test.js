@@ -1,0 +1,43 @@
+/* Runs the DAY-PLAN block exactly as shipped. node desktop/test/day-plan.test.js */
+const fs=require('fs'),path=require('path'),assert=require('assert');
+const h=fs.readFileSync(path.join(__dirname,'../src/index.html'),'utf8');
+const src=h.slice(h.indexOf('/* DAY-PLAN:BEGIN'),h.indexOf('/* DAY-PLAN:END */'));
+const DP=new Function(src+';return DP;')();
+let p=0,f=0;const t=(n,fn)=>{try{fn();p++;}catch(e){f++;console.log('FAIL',n,e.message);}};
+const now=new Date(2026,11,30,9,0); // Wednesday
+const one=s=>{const r=DP.parse(s,now);assert.equal(r.length,1,JSON.stringify(r));return r[0];};
+const is=(s,day,title,min,dur)=>t(s,()=>assert.deepEqual(one(s),{day,t:title,s:min,m:dur===undefined?null:dur}));
+const D='2026-12-30';
+is('gym at 5',D,'Gym',300);
+is('call Dan at 8',D,'Call Dan',480);
+is('lunch at 12',D,'Lunch',720);
+is('meeting at 2',D,'Meeting',840);
+is('dinner tonight at 7',D,'Dinner',1140);
+is('call Heather 8am tomorrow','2026-12-31','Call Heather',480);
+is('dentist Jan 14 at 2pm for 45 min','2027-01-14','Dentist',840,45);
+is('ship boxes 1/4 at 10:30','2027-01-04','Ship boxes',630);
+is('send quote friday','2027-01-01','Send quote',null);
+is('office work at 1 for 2 hours',D,'Office work',780,120);
+is('call Joe at noon',D,'Call Joe',720);
+is('midnight drop 12am',D,'Midnight drop',0);
+is('collect $3,500 from Eric',D,'Collect $3,500 from Eric',null);
+is('print 25 signs',D,'Print 25 signs',null);
+is('print 4 x 8 banner',D,'Print 4 x 8 banner',null);
+is('order 100 a-frames',D,'Order 100 a-frames',null);
+is('call May about banners',D,'Call May about banners',null);
+is('quote Feb 30 job',D,'Quote Feb 30 job',null);
+t('splits a sentence',()=>assert.deepEqual(DP.parse('gym at 5, emails at 6:45, then post at noon; call Amy',now).map(x=>[x.t,x.s]),[['Gym',300],['Emails',405],['Post',720],['Call Amy',null]]));
+t('times run forward through a sentence',()=>assert.deepEqual(DP.parse('gym at 5, calls at 8, lunch at 12, pickup at 3, log at 9:30',now).map(x=>x.s),[300,480,720,900,1290]));
+t('empty',()=>assert.deepEqual(DP.parse(' , ',now),[]));
+t('sort puts untimed last',()=>assert.deepEqual(DP.sort([{id:1,s:null},{id:2,s:600},{id:3,s:300}]).map(x=>x.id),[3,2,1]));
+t('streak ignores unfinished today',()=>assert.equal(DP.streak({'2026-12-29':{g:1},'2026-12-28':{g:1}},{id:'g'},now),2));
+t('weekday habit survives a weekend',()=>assert.equal(DP.streak({'2026-12-28':{g:1},'2026-12-25':{g:1}},{id:'g',wk:1},new Date(2026,11,28)),2));
+t('daily habit does not',()=>assert.equal(DP.streak({'2026-12-28':{g:1},'2026-12-25':{g:1}},{id:'g'},new Date(2026,11,28)),1));
+t('reload keeps status and old goals',()=>{
+  const g=[{k:'a',title:'A',group:'G'},{k:'b',title:'B',group:'G'}];
+  let r=DP.merge([{id:1,title:'old',done:true}],g,1000);assert.equal(r.added,2);
+  r.board[1].done=true;r.board[1].state='auto';
+  r=DP.merge(r.board,[{k:'a',title:'A2',group:'G'},g[1]],2000);
+  assert.equal(r.added,0);assert.equal(r.board.length,3);assert.equal(r.board[1].title,'A2');assert.equal(r.board[1].state,'auto');assert.equal(r.board[0].title,'old');
+});
+console.log(p+' passed, '+f+' failed');process.exit(f?1:0);

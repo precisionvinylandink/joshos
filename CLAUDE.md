@@ -204,6 +204,14 @@ by RLS, not by the UI, and this is what proves it.
 node desktop/test/authorization.test.js
 ```
 
+### 2027: day plan, habits, water, goals
+- `appData.dayPlan['YYYY-MM-DD']`, `habits` + `habitLog`, `water` + `waterGoal`, and
+  `visionBoard` (now the 2027 Goals page, with `group`, `sub`, `due`, `state`) all ride `joshos_state`.
+- The parser, streak and goal-merge logic is the marked block `DAY-PLAN:BEGIN … END`: DOM-free,
+  clock-injectable, tested by `node desktop/test/day-plan.test.js`.
+- **This repo and the deployed page are public.** Goals and habits are private and are loaded
+  from a file in the app. Never write them into the source, tests or docs.
+
 ## Do Not
 - Do not use React, Vue, or any framework
 - Do not split index.html into multiple files

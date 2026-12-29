@@ -865,20 +865,6 @@ kbd{
 .mb-btn.active{border-color:var(--accent);color:var(--accent);background:var(--accent-a08)}
 .mb-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;background:currentColor;opacity:.7}
 
-/* - Vision board - */
-.vbc{
-  position:relative;display:flex;flex-direction:column;
-  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
-  padding:var(--s4);transition:border-color var(--d-fast) var(--ease),transform var(--d-fast) var(--ease);
-}
-.vbc:hover{border-color:var(--border-strong)}
-.vbc.done{opacity:.62}
-.vbc-cat{font-size:var(--fs-xs);font-weight:600;margin-bottom:var(--s2);display:flex;align-items:center;gap:6px}
-.vbc-cat::before{content:'';width:5px;height:5px;border-radius:50%;background:currentColor}
-.vbc-t{font-size:var(--fs-base);font-weight:600;color:var(--text);letter-spacing:var(--tr-tight);line-height:var(--lh-snug)}
-.vbc.done .vbc-t{text-decoration:line-through;color:var(--text-dim)}
-.vbc-w{font-size:var(--fs-sm);color:var(--text-muted);line-height:var(--lh-body);margin-top:var(--s2);flex:1}
-.vbc-f{display:flex;align-items:center;gap:var(--s2);margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--border)}
 
 /* - Reader - */
 .art{
@@ -1003,6 +989,24 @@ kbd{
 .sysrow.complete .sy-t{color:var(--text-muted)}
 .sysrow .sy-p{width:72px;flex-shrink:0}
 .sysrow .sy-c{font-size:var(--fs-sm);color:var(--text-muted);width:30px;text-align:right;flex-shrink:0;font-variant-numeric:tabular-nums}
+/* 2027: day bar, plan, habits, water, goals */
+.d27-bar{display:flex;gap:var(--s2);margin-bottom:var(--s4)}
+.d27-bar .inp{flex:1;min-width:0;font-size:16px}
+.d27-bar .btn{height:44px;flex-shrink:0}
+.d27-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s4);margin-bottom:var(--s6)}
+.d27-card{border:1px solid var(--border);border-radius:var(--r-md,10px);background:var(--surface);padding:var(--s4);min-width:0}
+.d27-h{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s2);font-size:var(--fs-sm)}
+.d27-time{font-family:var(--font-mono);font-size:var(--fs-sm);color:var(--text-dim);width:74px;flex-shrink:0;text-align:left;background:none;border:0;padding:6px 0;cursor:pointer}
+.d27-oz{font-size:1.45rem;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums}
+.d27-btns{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.goalrow{display:flex;align-items:center;gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--border)}
+.goalrow:last-child{border-bottom:none}
+.goalrow.done .row-t{color:var(--text-muted);text-decoration:line-through}
+.goalrow .sel{width:auto;flex-shrink:0}
+.goalsub{font-size:var(--fs-sm);font-weight:600;color:var(--text-dim);margin-top:var(--s4)}
+.goalgrp{border:1px solid var(--border);border-radius:var(--r-md,10px);background:var(--surface);padding:0 var(--s4);margin-bottom:var(--s3)}
+.goalgrp>summary{display:flex;align-items:center;gap:var(--s3);padding:var(--s4) 0;cursor:pointer;font-weight:600;color:var(--text)}
+@media(max-width:820px){.d27-grid{grid-template-columns:1fr}.d27-card .btn{min-height:40px}}
 .disclose{border-top:1px solid var(--border);margin-top:var(--s5);padding-top:var(--s4)}
 .disclose>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--s2);font-size:var(--fs-sm);color:var(--text-muted);font-weight:550}
 .disclose>summary::-webkit-details-marker{display:none}
@@ -1391,7 +1395,7 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
       <div class="sb-lbl">Life</div>
       <div class="ni" role="link" tabindex="0" onclick="goTo('growth',this)"><span class="ni-ico" data-ico="trend"></span>Growth &amp; Habits</div>
       <div class="ni" role="link" tabindex="0" onclick="goTo('calendar',this)"><span class="ni-ico" data-ico="calendar"></span>Calendar</div>
-      <div class="ni" role="link" tabindex="0" onclick="goTo('visionboard',this)"><span class="ni-ico" data-ico="compass"></span>Vision Board</div>
+      <div class="ni" role="link" tabindex="0" onclick="goTo('visionboard',this)"><span class="ni-ico" data-ico="compass"></span>2027 Goals</div>
       <div class="ni" role="link" tabindex="0" onclick="goTo('garden',this)"><span class="ni-ico" data-ico="leaf"></span>Garden<span class="badge" id="bdGarden" style="display:none">0</span></div>
       <div class="ni" role="link" tabindex="0" onclick="goTo('money',this)"><span class="ni-ico" data-ico="coins"></span>Money</div>
     </div>
@@ -1428,6 +1432,18 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
             <h1 class="home-greet" id="homeGreet">Good morning, Josh</h1>
             <p class="home-sub" id="todayDate">–</p>
           </header>
+
+          <!-- 2027 - type the day, then water, habits and goals -->
+          <form class="d27-bar" onsubmit="event.preventDefault();d27Add()">
+            <input id="d27In" class="inp inp-lg" autocomplete="off" enterkeyhint="done" aria-label="Type your day in one sentence" placeholder="Type your day in one sentence">
+            <button class="btn primary" type="submit">Plan it</button>
+          </form>
+          <div class="d27-grid">
+            <section class="d27-card" aria-labelledby="h-d27-day"><div class="d27-h"><h2 class="sec-t" id="h-d27-day">Today&rsquo;s plan</h2><span class="muted" id="d27DayMeta"></span></div><div id="d27Day"></div></section>
+            <section class="d27-card" aria-labelledby="h-d27-hab"><div class="d27-h"><h2 class="sec-t" id="h-d27-hab">Habits</h2><span class="muted" id="d27HabMeta"></span></div><div id="d27Hab"></div></section>
+            <section class="d27-card" aria-labelledby="h-d27-wat"><div class="d27-h"><h2 class="sec-t" id="h-d27-wat">Water</h2><span class="muted" id="d27WatMeta"></span></div><div id="d27Wat"></div></section>
+            <section class="d27-card" aria-labelledby="h-d27-goal"><div class="d27-h"><h2 class="sec-t" id="h-d27-goal">2027 goals</h2><span class="muted" id="d27GoalMeta"></span></div><div id="d27Goal"></div></section>
+          </div>
 
           <div id="brief"></div>
 
@@ -1475,7 +1491,7 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
                 <details class="sysdet"><summary class="sysrow"><span class="sy-t">Clarity · get clear on what you want</span><span class="sy-p"><span class="prog"><span class="prog-f" id="prog-clarity"></span></span></span><span class="sy-c" id="pct-clarity">0/4</span></summary><div class="sysbody">
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="c1"><span class="ckt">Write #1 priority before touching phone</span></label>
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="c2"><span class="ckt">Define &ldquo;done&rdquo; for each business today</span></label>
-                  <label class="ckrow"><input type="checkbox" class="ck pck" data-id="c3"><span class="ckt">30-sec vision review: $5K/mo action?</span></label>
+                  <label class="ckrow"><input type="checkbox" class="ck pck" data-id="c3"><span class="ckt">30-sec 2027 goals review: which one moves today?</span></label>
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="c4"><span class="ckt">Write the ONE revenue task today</span></label>
                   <button class="btn ghost sm" onclick="openCI('clarity')"><span data-ico="pen"></span>Reflect</button>
                 </div></details>
@@ -1490,7 +1506,7 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="e1"><span class="ckt">Morning stack: water, matcha, ashwagandha</span></label>
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="e2"><span class="ckt">Gym session completed</span></label>
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="e3"><span class="ckt">Revenue action completed before 3PM</span></label>
-                  <label class="ckrow"><input type="checkbox" class="ck pck" data-id="e4"><span class="ckt">Phone off, reading by 10:30 PM</span></label>
+                  <label class="ckrow"><input type="checkbox" class="ck pck" data-id="e4"><span class="ckt">Nightly log done, lights out by 10 PM</span></label>
                   <button class="btn ghost sm" onclick="openCI('execution')"><span data-ico="pen"></span>Reflect</button>
                 </div></details>
                 <details class="sysdet"><summary class="sysrow"><span class="sy-t">Consistency · identity and belief</span><span class="sy-p"><span class="prog"><span class="prog-f" id="prog-consistency"></span></span></span><span class="sy-c" id="pct-consistency">0/4</span></summary><div class="sysbody">
@@ -1511,7 +1527,7 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="m1"><span class="ckt">Teach one thing learned this week</span></label>
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="m2"><span class="ckt">Audit: businesses serving life?</span></label>
                   <label class="ckrow"><input type="checkbox" class="ck pck" data-id="m3"><span class="ckt">One real networking conversation</span></label>
-                  <label class="ckrow"><input type="checkbox" class="ck pck" data-id="m4"><span class="ckt">Review PVI + Print Club 90-day milestones</span></label>
+                  <label class="ckrow"><input type="checkbox" class="ck pck" data-id="m4"><span class="ckt">Update one 2027 goal</span></label>
                   <button class="btn ghost sm" onclick="openCI('mastery')"><span data-ico="pen"></span>Reflect</button>
                 </div></details>
               </div>
@@ -1603,27 +1619,23 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
             </div>
             <div class="sc-hero-r">
               <div class="metric"><div class="metric-v" id="scPct">0%</div><div class="metric-l">Against goal</div></div>
-              <div class="metric"><div class="metric-v" id="scHit">0/7</div><div class="metric-l">Targets hit</div></div>
+              <div class="metric"><div class="metric-v" id="scHit">0/4</div><div class="metric-l">Targets hit</div></div>
             </div>
           </div>
 
           <div id="scFocus"></div>
 
           <div class="grid2">
-            <section class="sec" aria-labelledby="h-sc-nick">
-              <div class="sec-h"><h3 class="sec-t" id="h-sc-nick">Sales block</h3><span class="sec-sub">9:00 AM &ndash; 1:00 PM</span></div>
-              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Dials</span><span class="sc-goal">/60</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease dials" onclick="scAdj('dials',-1)"></button><span class="sc-val" id="scv-dials">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase dials" onclick="scAdj('dials',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-dials"></div></div></div>
-              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Connects</span><span class="sc-goal">/15</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease connects" onclick="scAdj('connects',-1)"></button><span class="sc-val" id="scv-connects">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase connects" onclick="scAdj('connects',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-connects"></div></div></div>
-              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Follow-ups set</span><span class="sc-goal">/5</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease follow-ups" onclick="scAdj('followups',-1)"></button><span class="sc-val" id="scv-followups">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase follow-ups" onclick="scAdj('followups',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-followups"></div></div></div>
-              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Closes</span><span class="sc-goal">/1</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease closes" onclick="scAdj('closes',-1)"></button><span class="sc-val" id="scv-closes">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase closes" onclick="scAdj('closes',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-closes"></div></div></div>
+            <section class="sec" aria-labelledby="h-sc-out">
+              <div class="sec-h"><h3 class="sec-t" id="h-sc-out">Rule of 100</h3><span class="sec-sub">All brands, weekdays</span></div>
+              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">New people reached</span><span class="sc-goal">/100</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease new people reached" onclick="scAdj('reached',-1)"></button><span class="sc-val" id="scv-reached">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase new people reached" onclick="scAdj('reached',1)"></button><button class="btn quiet sm" onclick="scAdj('reached',10)">+10</button></div></div><div class="prog"><div class="prog-f" id="scb-reached"></div></div></div>
+              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Website previews sent</span><span class="sc-goal">/25</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease website previews sent" onclick="scAdj('previews',-1)"></button><span class="sc-val" id="scv-previews">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase website previews sent" onclick="scAdj('previews',1)"></button><button class="btn quiet sm" onclick="scAdj('previews',5)">+5</button></div></div><div class="prog"><div class="prog-f" id="scb-previews"></div></div></div>
             </section>
 
-            <section class="sec" aria-labelledby="h-sc-pvi">
-              <div class="sec-h"><h3 class="sec-t" id="h-sc-pvi">PVI block</h3><span class="sec-sub">1:30 PM &ndash; 3:30 PM</span></div>
-              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">PVI touches</span><span class="sc-goal">/10</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease touches" onclick="scAdj('touches',-1)"></button><span class="sc-val" id="scv-touches">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase touches" onclick="scAdj('touches',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-touches"></div></div></div>
-              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Print Club signups</span><span class="sc-goal">/6</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease signups" onclick="scAdj('signups',-1)"></button><span class="sc-val" id="scv-signups">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase signups" onclick="scAdj('signups',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-signups"></div></div></div>
-              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Quotes sent</span><span class="sc-goal">/3</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease quotes" onclick="scAdj('quotes',-1)"></button><span class="sc-val" id="scv-quotes">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase quotes" onclick="scAdj('quotes',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-quotes"></div></div></div>
-              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Print Club · 500 subs / 90 days</span></div><div class="row-s">Roughly 6 signups per day keeps that on track.</div></div>
+            <section class="sec" aria-labelledby="h-sc-you">
+              <div class="sec-h"><h3 class="sec-t" id="h-sc-you">You</h3><span class="sec-sub">8:00 to 11:00 AM</span></div>
+              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Follow-ups</span><span class="sc-goal">/5</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease follow-ups" onclick="scAdj('followups',-1)"></button><span class="sc-val" id="scv-followups">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase follow-ups" onclick="scAdj('followups',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-followups"></div></div></div>
+              <div class="sc-tile"><div class="sc-top"><span class="sc-tlbl">Money asks over $2K</span><span class="sc-goal">/1</span><div class="sc-ctrl"><button class="ibtn sm" data-ico="minus" aria-label="Decrease money asks over $2k" onclick="scAdj('asks',-1)"></button><span class="sc-val" id="scv-asks">0</span><button class="ibtn sm" data-ico="plus" aria-label="Increase money asks over $2k" onclick="scAdj('asks',1)"></button></div></div><div class="prog"><div class="prog-f" id="scb-asks"></div></div></div>
             </section>
           </div>
 
@@ -1653,7 +1665,7 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
 
           <div class="seq">
             <div class="seq-step">
-              <div class="seq-h"><span class="seq-t">Activation</span><span class="seq-time">5:00 &ndash; 5:15</span><span class="seq-count">0/4</span></div>
+              <div class="seq-h"><span class="seq-t">Activation</span><span class="seq-time">4:15 &ndash; 5:00</span><span class="seq-count">0/4</span></div>
               <p class="seq-d">Before the phone. Before anything.</p>
               <label class="ckrow"><input type="checkbox" class="ck pck" data-id="mr1"><span class="ckt">20oz water immediately on waking</span></label>
               <label class="ckrow"><input type="checkbox" class="ck pck" data-id="mr2"><span class="ckt">Matcha or green tea</span></label>
@@ -1662,7 +1674,7 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
             </div>
 
             <div class="seq-step">
-              <div class="seq-h"><span class="seq-t">Movement</span><span class="seq-time">5:15 &ndash; 7:00</span><span class="seq-count">0/4</span></div>
+              <div class="seq-h"><span class="seq-t">Movement</span><span class="seq-time">5:00 &ndash; 6:15</span><span class="seq-count">0/4</span></div>
               <p class="seq-d">Physical activation first. The rest of the day runs on it.</p>
               <label class="ckrow"><input type="checkbox" class="ck pck" data-id="mr5"><span class="ckt">Arm exerciser morning set</span></label>
               <label class="ckrow"><input type="checkbox" class="ck pck" data-id="mr6"><span class="ckt">Gym session completed</span></label>
@@ -1693,12 +1705,12 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
               <div class="seq-h"><span class="seq-t">Business priming</span></div>
               <p class="seq-d">One concrete action per front. These become the missions the rest of JoshOS points at.</p>
               <div class="field">
-                <label class="field-l" for="pviTask">PVI / Elgin Sign · revenue action</label>
-                <input type="text" class="inp" id="pviTask" placeholder="e.g. Send the three outstanding CPG quotes" oninput="saveMorning()">
+                <label class="field-l" for="pviTask">Precision Vinyl and Ink · revenue action</label>
+                <input type="text" class="inp" id="pviTask" placeholder="e.g. Send the park district banner quote" oninput="saveMorning()">
               </div>
               <div class="field">
-                <label class="field-l" for="printTask">Print Club · signup action</label>
-                <input type="text" class="inp" id="printTask" placeholder="e.g. Publish today’s Print Club post" oninput="saveMorning()">
+                <label class="field-l" for="printTask">Other brands · one action</label>
+                <input type="text" class="inp" id="printTask" placeholder="e.g. Load ten CPG products" oninput="saveMorning()">
               </div>
               <div class="field">
                 <label class="field-l" for="personalTask">Personal</label>
@@ -1811,7 +1823,7 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
         <div class="wrap-narrow">
 
           <section class="sec" aria-labelledby="h-win">
-            <div class="sec-h"><h3 class="sec-t" id="h-win">Wins</h3><span class="sec-sub">ADHD brains forget these fast</span></div>
+            <div class="sec-h"><h3 class="sec-t" id="h-win">Wins</h3><span class="sec-sub">Easy to forget, so log them</span></div>
             <div class="hstack" style="margin-bottom:var(--s3)">
               <input class="inp" id="winInput" type="text" placeholder="Log a win, big or tiny…" onkeydown="if(event.key==='Enter')addWin()">
               <button class="btn primary" onclick="addWin()"><span data-ico="plus"></span>Log</button>
@@ -1849,6 +1861,11 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
         <div class="wrap">
           <div class="mstrip" id="growthStats"></div>
 
+          <section class="sec" aria-labelledby="h-gr-hab">
+            <div class="sec-h"><h3 class="sec-t" id="h-gr-hab">Daily habits</h3></div>
+            <div id="d27HabitList"></div>
+          </section>
+
           <section class="sec" aria-labelledby="h-gr-traj">
             <div class="sec-h"><h3 class="sec-t" id="h-gr-traj">Trajectory</h3><span class="sec-sub" id="growthTrendMeta"></span></div>
             <div id="growthTrend"></div>
@@ -1885,21 +1902,22 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
           </section>
 
           <section class="sec" aria-labelledby="h-cal-day">
-            <div class="sec-h"><h3 class="sec-t" id="h-cal-day">Day structure</h3><span class="sec-sub">The shape the rest of JoshOS schedules against</span></div>
+            <div class="sec-h"><h3 class="sec-t" id="h-cal-day">Day structure</h3><span class="sec-sub">Weekdays</span></div>
             <div id="focusBlocks"></div>
           </section>
         </div>
       </div>
     </div>
 
-    <!-- VISION BOARD - the private strategy room -->
+    <!-- 2027 GOALS - formerly the Vision Board; same data (appData.visionBoard) -->
     <div class="page" id="page-visionboard">
       <div class="ph">
         <div class="ph-main">
-          <h2>Vision Board</h2>
-          <p>The long game. What all the daily execution is actually buying.</p>
+          <h2>2027 Goals</h2>
+          <p>On December 31, every line is done, on autopilot, or moved to 2028.</p>
         </div>
         <div class="ph-actions">
+          <input type="file" id="vbFile" accept=".json,application/json" hidden onchange="d27LoadFile(this)">
           <button class="btn" onclick="document.getElementById('vbForm').open=true;document.getElementById('vbTitle').focus()"><span data-ico="plus"></span>Add goal</button>
         </div>
       </div>
@@ -1908,35 +1926,21 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
           <details class="disclose" id="vbForm" style="border-top:none;margin-top:0;padding-top:0;margin-bottom:var(--s5)">
             <summary>New goal</summary>
             <div class="disclose-body">
+              <div class="field"><label class="field-l" for="vbTitle">Goal</label><input type="text" id="vbTitle" class="inp"></div>
               <div class="grid2">
-                <div class="field">
-                  <label class="field-l" for="vbTitle">Title</label>
-                  <input type="text" id="vbTitle" class="inp" placeholder="e.g. $10K month, land in Colorado">
-                </div>
-                <div class="field">
-                  <label class="field-l" for="vbCat">Category</label>
-                  <select id="vbCat" class="sel">
-                    <option value="financial">Financial</option>
-                    <option value="lifestyle">Lifestyle</option>
-                    <option value="business">Business</option>
-                    <option value="health">Health</option>
-                    <option value="personal">Personal</option>
-                  </select>
-                </div>
+                <div class="field"><label class="field-l" for="vbGroup">Area</label><input type="text" id="vbGroup" class="inp" list="vbGroups" placeholder="Pick one or type a new one"><datalist id="vbGroups"></datalist></div>
+                <div class="field"><label class="field-l" for="vbDue">Due (optional)</label><input type="date" id="vbDue" class="inp"></div>
               </div>
-              <div class="field">
-                <label class="field-l" for="vbWhy">Why this matters</label>
-                <textarea id="vbWhy" class="ta" placeholder="This represents…" style="min-height:64px"></textarea>
-              </div>
-              <button onclick="addVB()" class="btn primary"><span data-ico="plus"></span>Add to board</button>
+              <button onclick="addVB()" class="btn primary"><span data-ico="plus"></span>Add goal</button>
+              <button class="btn quiet" onclick="document.getElementById('vbFile').click()">Load goals file</button>
             </div>
           </details>
-
-          <div id="vbGrid" class="gridauto"></div>
+          <div id="vbSummary" class="mstrip"></div>
+          <div id="vbGrid"></div>
           <div id="vbEmpty" class="empty" style="display:none">
-            <div class="empty-t">The board is empty</div>
-            <div class="empty-d">This is where the long game lives: the house, the revenue number, the version of the business worth building. Marking one done grows the Garden.</div>
-            <div class="empty-a"><button class="btn primary" onclick="document.getElementById('vbForm').open=true;document.getElementById('vbTitle').focus()"><span data-ico="plus"></span>Add your first goal</button></div>
+            <div class="empty-t">No goals yet</div>
+            <div class="empty-d">Load your 2027 goals file once and it saves to your account.</div>
+            <div class="empty-a"><button class="btn primary" onclick="document.getElementById('vbFile').click()">Load goals file</button></div>
           </div>
         </div>
       </div>
@@ -2445,7 +2449,9 @@ const JAUTH=(function(){
 const DEVICE_ID=(()=>{let id=localStorage.getItem('_joshDevId');if(!id){id='desk-'+Math.random().toString(36).slice(2);localStorage.setItem('_joshDevId',id);}return id;})();
 const SYS={clarity:['c1','c2','c3','c4'],priority:['p1','p2','p3','p4'],execution:['e1','e2','e3','e4'],consistency:['co1','co2','co3','co4'],bounceback:['b1','b2','b3','b4'],mastery:['m1','m2','m3','m4']};
 const MORN=['mr1','mr2','mr3','mr4','mr5','mr6','mr7','mr8'];
-const SC_M=[{k:'dials',g:60},{k:'connects',g:15},{k:'followups',g:5},{k:'closes',g:1},{k:'touches',g:10},{k:'signups',g:6},{k:'quotes',g:3}];
+const SC_M=[{k:'reached',g:100},{k:'followups',g:5},{k:'asks',g:1},{k:'previews',g:25}];
+/* Days saved before 2027 are graded against the targets they were logged under. */
+const SC_2026=[{k:'dials',g:60},{k:'connects',g:15},{k:'followups',g:5},{k:'closes',g:1},{k:'touches',g:10},{k:'signups',g:6},{k:'quotes',g:3}];
 const TL_HOURS=[7,8,9,10,11,12,13,14,15,16,17,18,19,20];
 const WIN_E=['🎯','⚡','🔥','💪','✅','🚀','💰','🏆','⭐','👊'];
 const CI_DATA={clarity:{t:'Clarity Systems',p:"What do you actually want most right now? Write it raw."},priority:{t:'Prioritization Systems',p:"What decision have you been avoiding? Make the call now."},execution:{t:'Execution Systems',p:"What did you actually execute today? No credit for planning."},consistency:{t:'Consistency Systems',p:"What belief held you back today?"},bounceback:{t:'Bounce-Back Systems',p:"What failed? What does it teach you?"},mastery:{t:'Mastery Systems',p:"Who is Josh 2.0, specifically?"}};
@@ -2463,7 +2469,7 @@ const TODAY=new Date().toDateString();
 
 // ── DATA ───────────────────────────────────────────────────
 let appData={checks:{},notes:{},journal:{},wins:[],morning:{mood:null,intention:'',pviTask:'',printTask:'',personalTask:''},settings:{supabaseUrl:SB_URL,supabaseKey:SB_KEY},streak:0,lastDate:null,timerSessions:0,timeLog:{},scorecard:{},visionBoard:[],history:{},aiHistory:[]};
-let scScores={dials:0,connects:0,followups:0,closes:0,touches:0,signups:0,quotes:0};
+let scScores={reached:0,followups:0,asks:0,previews:0};
 
 async function loadData(){
   try{
@@ -2578,7 +2584,7 @@ const ROUTES=[
   {id:'costcenter', label:'Cost Center',     ico:'coins',    group:'Work'},
   {id:'growth',     label:'Growth & Habits', ico:'trend',    group:'Life'},
   {id:'calendar',   label:'Calendar',        ico:'calendar', group:'Life'},
-  {id:'visionboard',label:'Vision Board',    ico:'compass',  group:'Life'},
+  {id:'visionboard',label:'2027 Goals',      ico:'compass',  group:'Life'},
   {id:'garden',     label:'Garden',          ico:'leaf',     group:'Life'},
   {id:'money',      label:'Money',           ico:'coins',    group:'Life'},
   {id:'reader',     label:'Reader',          ico:'book',     group:'Brain'},
@@ -2610,7 +2616,7 @@ function goTo(id,el){
   if(id==='bizmoney'){finRenderBiz();if(finBizConfigured())finPull(true);}
   if(id==='costcenter')ccRender();
   if(id==='scorecard')renderScorecard();
-  if(id==='growth'){renderGrowthStats();renderGrowthTrend();renderGrowthSystems();renderGrowthEntries();}
+  if(id==='growth'){d27RenderHabitList();renderGrowthStats();renderGrowthTrend();renderGrowthSystems();renderGrowthEntries();}
   if(id==='calendar'){renderCal();renderFocusBlocks();renderCalAhead();}
   if(id==='morning')renderMorningState();
   if(id==='checkin')renderWins();
@@ -2644,7 +2650,7 @@ function cmdkCommands(){
     {g:'Action',t:'Capture a thought',      ico:'inbox',  run:()=>{goTo('capture',navEl('capture'));setTimeout(()=>document.getElementById('azDump')?.focus(),120);}},
     {g:'Action',t:'Log this hour',          ico:'clock',  run:()=>{goTo('timelog',navEl('timelog'));setTimeout(()=>document.getElementById('tlQI')?.focus(),120);}},
     {g:'Action',t:'Log a win',              ico:'flame',  run:()=>{goTo('checkin',navEl('checkin'));setTimeout(()=>document.getElementById('winInput')?.focus(),120);}},
-    {g:'Action',t:'Add a vision goal',      ico:'compass',run:()=>{goTo('visionboard',navEl('visionboard'));setTimeout(()=>document.getElementById('vbTitle')?.focus(),120);}},
+    {g:'Action',t:'Add a 2027 goal',        ico:'compass',run:()=>{goTo('visionboard',navEl('visionboard'));setTimeout(()=>document.getElementById('vbTitle')?.focus(),120);}},
     {g:'Action',t:'Ask the Assistant',      ico:'spark',  run:()=>{goTo('aiconsult',navEl('aiconsult'));setTimeout(()=>document.getElementById('aiInput')?.focus(),120);}},
     {g:'Action',t:'Save today’s scorecard', ico:'save', run:()=>{goTo('scorecard',navEl('scorecard'));saveScorecard();}},
     {g:'Action',t:'Export all data',        ico:'db',     run:()=>exportData()},
@@ -2831,6 +2837,7 @@ function renderHome(){
   if(!$id('page-dashboard'))return;
   setText('homeGreet',greeting());
   const s=homeSignals();
+  d27RenderHome();
   renderBrief();
   gp1RenderHome();
   renderHomeMetrics(s);
@@ -2890,7 +2897,7 @@ function renderHomeNow(s){
   }
 
   const b=s.best;
-  const impact=b.kind==='priority'?(IMPACT[b.prio.k]||'Priority'):b.kind==='task'?'Captured':'System';
+  const impact=b.kind==='priority'?(IMPACT[b.prio.k]||'Priority'):b.kind==='task'?'Captured':b.kind==='plan'?'Planned':'System';
   const dod=(b.task&&b.task.dod)||'';
   const first=typeof azFiveMin==='function'?azFiveMin(b.task||b.title):'';
   el.innerHTML=`<div class="mission">
@@ -2910,6 +2917,7 @@ function renderHomeNow(s){
     <div class="mission-actions">
       <button class="btn primary" onclick="azStartFocus(${jsStr(b.title)},${jsStr(dod)})">${ico('play')}Start focus</button>
       ${b.kind==='priority'?`<button class="btn" onclick="azMarkPrio('${b.prio.k}')">${ico('check')}Mark done</button>`:''}
+      ${b.kind==='plan'?`<button class="btn" onclick="d27Toggle(${b.plan.id})">${ico('check')}Mark done</button>`:''}
       ${b.kind==='task'?`<button class="btn" onclick="azTaskDone(${b.task.id})">${ico('check')}Mark done</button>`:''}
       <button class="btn quiet" onclick="goTo('now',navEl('now'))">Open Now${ico('arrow')}</button>
     </div>
@@ -2960,8 +2968,8 @@ function renderHomeToday(){
   const scRows=SC_M.map(m=>({...m,v:scScores[m.k]||0}))
     .filter(m=>m.v>0||m.g<=6)
     .slice(0,4)
-    .map(m=>`<div class="row"><span class="grow"><span class="row-t" style="text-transform:capitalize">${m.k}</span></span><span class="prog" style="width:70px"><span class="prog-f" style="width:${Math.min(100,m.v/m.g*100)}%"></span></span><span class="num muted" style="width:46px;text-align:right">${m.v}/${m.g}</span></div>`).join('');
-  biz.innerHTML=prioRow('pvi','PVI / Elgin Sign')+prioRow('print','Print Club')+(scRows||'')+
+    .map(m=>`<div class="row"><span class="grow"><span class="row-t">${SC_LABEL[m.k]}</span></span><span class="prog" style="width:70px"><span class="prog-f" style="width:${Math.min(100,m.v/m.g*100)}%"></span></span><span class="num muted" style="width:46px;text-align:right">${m.v}/${m.g}</span></div>`).join('');
+  biz.innerHTML=prioRow('pvi','Precision Vinyl and Ink')+prioRow('print','Other brands')+(scRows||'')+
     `<div class="row"><span class="grow"><span class="row-t muted">Sales activity</span></span><button class="btn ghost sm" onclick="goTo('scorecard',navEl('scorecard'))">Scorecard${ico('arrow')}</button></div>`;
   paintIcons(biz);
 
@@ -2971,7 +2979,7 @@ function renderHomeToday(){
     `<div class="row${md===8?' done':''}"><span class="grow"><span class="row-t">Morning routine</span><span class="row-s">${md} of 8 complete</span></span><span class="prog" style="width:70px"><span class="prog-f" style="width:${md/8*100}%"></span></span></div>`+
     `<div class="row${gym?' done':''}"><span class="grow"><span class="row-t">Gym session</span></span>${gym?'<span class="status ok">Done</span>':'<span class="status">Open</span>'}</div>`+
     prioRow('personal','Personal')+
-    `<div class="row${wind?' done':''}"><span class="grow"><span class="row-t">Phone off, reading by 10:30</span></span>${wind?'<span class="status ok">Done</span>':'<span class="status">Tonight</span>'}</div>`;
+    `<div class="row${wind?' done':''}"><span class="grow"><span class="row-t">Nightly log, lights out by 10</span></span>${wind?'<span class="status ok">Done</span>':'<span class="status">Tonight</span>'}</div>`;
   paintIcons(per);
 
   const total=Object.values(appData.checks||{}).filter(Boolean).length;
@@ -3003,9 +3011,9 @@ function renderHomeLater(){
 
 // ── SCORECARD ──────────────────────────────────────────────
 let scTimer=null;
-const SC_LABEL={dials:'Dials',connects:'Connects',followups:'Follow-ups',closes:'Closes',touches:'PVI touches',signups:'Print Club signups',quotes:'Quotes sent'};
+const SC_LABEL={reached:'New people reached',followups:'Follow-ups',asks:'Money asks over $2K',previews:'Website previews sent'};
 function scAdj(k,d){
-  scScores[k]=Math.max(0,scScores[k]+d);
+  scScores[k]=Math.max(0,(scScores[k]||0)+d);
   renderScorecard();
   if(!appData.scorecard)appData.scorecard={};
   appData.scorecard[TODAY]={...scScores};
@@ -3013,7 +3021,8 @@ function scAdj(k,d){
   renderHome();
 }
 function scGrade(scores){
-  const pct=SC_M.reduce((a,m)=>a+Math.min((scores[m.k]||0)/m.g,1),0)/SC_M.length;
+  const set='reached' in scores?SC_M:SC_2026;
+  const pct=set.reduce((a,m)=>a+Math.min((scores[m.k]||0)/m.g,1),0)/set.length;
   if(pct>=.9)return{pct,letter:'S',label:'Elite',cls:'ok'};
   if(pct>=.75)return{pct,letter:'A',label:'Locked in',cls:'ok'};
   if(pct>=.55)return{pct,letter:'B',label:'Solid',cls:'info'};
@@ -3725,7 +3734,7 @@ function renderFocusBlocks(){
   const blocks=(typeof AZ_BLOCKS!=='undefined')?AZ_BLOCKS:null;
   if(blocks){
     c.innerHTML=blocks.map(b=>{
-      const now=m>=b.s&&m<b.e;
+      const now=azBlocksToday().length&&m>=b.s&&m<b.e;
       return `<div class="blockrow${now?' now':''}"><span class="bt">${azFmtMin(b.s)} – ${azFmtMin(b.e)}</span>
         <span class="bl">${esc(b.label)}</span>
         ${now?`<span class="status live">${b.e-m} min left</span>`:`<span class="tag">${esc(b.tag)}</span>`}</div>`;
@@ -3742,49 +3751,220 @@ function renderCalAhead(){
     a.decisions.filter(d=>!d.resolved&&d.deadline).sort((x,y)=>x.deadline.localeCompare(y.deadline)).slice(0,4)
       .forEach(d=>items.push({t:'Decide: '+d.title,when:d.deadline,late:d.deadline<today}));
   }
-  (appData.visionBoard||[]).filter(v=>!v.done).slice(0,2).forEach(v=>items.push({t:v.title,when:'no date',goal:true}));
+  const tk=d27Key(),lim=DP.key(DP.plus(new Date(),30));
+  Object.keys(appData.dayPlan||{}).filter(k=>k>tk).sort().slice(0,14).forEach(k=>DP.sort(d27List(k)).forEach(x=>items.push({t:x.t,when:d27Date(k)+(x.s!=null?', '+d27Fmt(x.s):''),del:`d27Del('${k}',${x.id})`})));
+  (appData.visionBoard||[]).filter(v=>!v.done&&v.state!=='2028'&&v.due&&v.due<=lim).sort((a,b)=>a.due.localeCompare(b.due)).forEach(v=>items.push({t:v.title,when:d27Date(v.due),late:v.due<tk}));
   if(!items.length){
     el.innerHTML=`<div class="note"><div class="grow">Nothing dated is competing for your attention this week. Deadlines you set on decisions in Capture surface here.</div></div>`;
     return;
   }
   el.innerHTML=`<section class="sec"><div class="sec-h"><h3 class="sec-t">What&rsquo;s coming</h3><span class="sec-sub">Things with a date attached</span></div>`+
-    items.map(i=>`<div class="row"><span class="grow"><span class="row-t">${esc(i.t)}</span></span>${i.late?'<span class="status bad">Overdue</span>':`<span class="muted" style="font-size:var(--fs-sm)">${esc(i.when)}</span>`}</div>`).join('')+
+    items.map(i=>`<div class="row"><span class="grow"><span class="row-t">${esc(i.t)}</span></span>${i.late?'<span class="status bad">Overdue</span>':`<span class="muted" style="font-size:var(--fs-sm)">${esc(i.when)}</span>`}${i.del?`<button class="ibtn sm" data-ico="x" aria-label="Remove ${esc(i.t)}" onclick="${i.del}"></button>`:''}</div>`).join('')+
     `</section>`;
+  paintIcons(el);
 }
 
-// ── VISION BOARD ───────────────────────────────────────────
-const VBC={financial:'var(--accent)',lifestyle:'var(--info)',business:'var(--warn)',health:'var(--success)',personal:'var(--text-dim)'};
-function addVB(){
-  const title=$id('vbTitle')?.value.trim(),why=$id('vbWhy')?.value.trim(),cat=$id('vbCat')?.value;
-  if(!title){showToast('Give it a title first');$id('vbTitle')?.focus();return;}
-  if(!appData.visionBoard)appData.visionBoard=[];
-  appData.visionBoard.unshift({id:Date.now(),title,why,category:cat,added:TODAY,done:false});
-  $id('vbTitle').value='';$id('vbWhy').value='';
-  const f=$id('vbForm');if(f)f.open=false;
-  saveData();renderVB();showToast('Added to the board');
+// ── 2027: DAY PLAN, HABITS, WATER, GOALS ───────────────────
+/* DAY-PLAN:BEGIN - DOM-free and clock-injectable; desktop/test/day-plan.test.js runs this exact block. */
+const DP=(function(){
+  const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const DOW=['sun','mon','tue','wed','thu','fri','sat'];
+  const pad=n=>String(n).padStart(2,'0');
+  function key(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+  function plus(now,n){return new Date(now.getFullYear(),now.getMonth(),now.getDate()+n);}
+  /* Without am/pm: gym and wake-ups are mornings, 7 to 11 is morning, the rest afternoon. */
+  function hour24(h,ap,text){
+    if(ap)return h%12+(/^p/i.test(ap)?12:0);
+    if(h>12||h===0)return h;
+    if(h===12)return 12;
+    if(/\b(gym|workout|wake|midtown)\b/i.test(text))return h;
+    if(/\btonight\b/i.test(text))return h+12;
+    return h>=7?h:h+12;
+  }
+  function realDate(y,m,d){const x=new Date(y,m,d);return x.getMonth()===m&&x.getDate()===d?x:null;}
+  function one(raw,now){
+    let t=' '+raw.trim()+' ',s=null,m=null,day=null,loose=false,x;
+    const cut=re=>{const k=t.match(re);if(k)t=t.replace(k[0],' ');return k;};
+    if(x=cut(/\sfor\s+(\d+(?:\.\d+)?)\s*(hours?|hrs?|h|minutes?|mins?|m)\b/i))m=Math.round(+x[1]*(/^h/i.test(x[2])?60:1));
+    const full=t;
+    const dated=(mo,d)=>{let v=realDate(now.getFullYear(),mo,d);if(v&&v<plus(now,0))v=realDate(now.getFullYear()+1,mo,d);return v;};
+    if(x=t.match(/\s(?:on\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?=\s)/i)){const v=dated(MON.indexOf(x[1].toLowerCase()),+x[2]);if(v){day=v;t=t.replace(x[0],' ');}}
+    else if(x=t.match(/\s(?:on\s+)?(\d{1,2})\/(\d{1,2})(?=\s)/)){const v=dated(+x[1]-1,+x[2]);if(v){day=v;t=t.replace(x[0],' ');}}
+    else if(cut(/\stomorrow(?=\s)/i))day=plus(now,1);
+    else if(x=cut(/\s(?:on\s+|next\s+)?(sun|mon|tues?|wed(?:nes)?|thu(?:rs)?|fri|sat(?:ur)?)(?:day)?(?=\s)/i)){const w=DOW.indexOf(x[1].slice(0,3).toLowerCase());day=plus(now,(w-now.getDay()+7)%7);}
+    else cut(/\s(?:today|tonight)(?=\s)/i);
+    if(x=cut(/\s(?:at\s+)?noon(?=\s)/i))s=720;
+    else if((x=t.match(/\s(?:at\s+|@\s*|by\s+)?(\d{1,2})(?::(\d{2}))?\s*([ap])\.?m?\.?(?=\s)/i))||(x=t.match(/\s(?:at\s+|@\s*)?(\d{1,2}):(\d{2})()(?=\s)/i))||(x=t.match(/\s(?:at\s+|@\s*)(\d{1,2})()()(?=\s)/i))){
+      const h=+x[1],mi=+(x[2]||0);
+      if(h<24&&mi<60&&!(x[3]&&(h<1||h>12))){s=hour24(h,x[3],full)*60+mi;loose=!x[3]&&h>0&&h<12&&!/\btonight\b/i.test(full);t=t.replace(x[0],' ');}
+    }
+    t=t.replace(/\s+/g,' ').trim().replace(/^(and|then)\s+/i,'').replace(/[.\s]+$/,'');
+    if(!t)return null;
+    return{day:key(day||now),t:t[0].toUpperCase()+t.slice(1),s:s,m:m,loose:loose};
+  }
+  /* A comma inside a number ($3,500) never splits. */
+  function parse(text,now){
+    return String(text||'').split(/;|\n|,(?!\d{3}\b)|\.\s+(?=[A-Z])|\s+then\s+/).map(p=>p.trim()).filter(Boolean).map(p=>one(p,now)).filter(Boolean).map((x,i,all)=>{
+      /* A day is told in order: "gym at 5, emails at 6:45" means 6:45 the same morning. */
+      const prev=all.slice(0,i).reverse().find(y=>y.day===x.day&&y.s!=null);
+      if(x.loose&&prev){const am=x.s%720;x.s=am>prev.s?am:am+720;}
+      return x;
+    }).map(x=>({day:x.day,t:x.t,s:x.s,m:x.m}));
+  }
+  function sort(list){return list.slice().sort((a,b)=>(a.s==null?1e4:a.s)-(b.s==null?1e4:b.s)||a.id-b.id);}
+  /* Consecutive days up to now; an unfinished today does not break it, and weekends never break a weekday habit. */
+  const weekend=d=>d.getDay()===0||d.getDay()===6;
+  function streak(log,h,now){
+    let n=0;
+    for(let i=0;i<1000;i++){
+      const d=plus(now,-i);
+      if((log[key(d)]||{})[h.id])n++;
+      else if(i>0&&!(h.wk&&weekend(d)))break;
+    }
+    return n;
+  }
+  /* Adds what is missing and refreshes wording and dates. Status you set is never touched. */
+  function merge(board,goals,stamp){
+    const out=(board||[]).slice();let added=0;
+    goals.forEach((g,i)=>{
+      const f={title:String(g.title),group:String(g.group||'Other'),sub:String(g.sub||''),due:g.due||'',category:g.category||'personal'};
+      const at=out.findIndex(v=>v.k===g.k);
+      if(at>=0)out[at]={...out[at],...f};
+      else{added++;out.push({id:stamp+i,k:g.k,why:'',added:new Date(stamp).toDateString(),done:false,state:g.state==='2028'?'2028':'',...f});}
+    });
+    return{board:out,added:added};
+  }
+  return{key:key,plus:plus,weekend:weekend,parse:parse,sort:sort,streak:streak,merge:merge};
+})();
+/* DAY-PLAN:END */
+
+const d27Key=()=>DP.key(new Date());
+const d27Fmt=m=>{const h=Math.floor(m/60);return (h%12||12)+':'+String(m%60).padStart(2,'0')+(h>=12?' PM':' AM');};
+const d27Date=k=>new Date(k+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+function d27List(k){return (appData.dayPlan||{})[k]||[];}
+function d27Add(){
+  const inp=$id('d27In'),items=DP.parse(inp.value,new Date());
+  if(!items.length){inp.focus();return;}
+  if(!appData.dayPlan)appData.dayPlan={};
+  items.forEach((x,i)=>{(appData.dayPlan[x.day]=appData.dayPlan[x.day]||[]).push({id:Date.now()+i,t:x.t,s:x.s,m:x.m,done:false});});
+  inp.value='';saveData();renderHome();
+  const later=items.filter(x=>x.day!==d27Key());
+  showToast(later.length?`Planned ${items.length}. ${later.map(x=>x.t+' is on '+d27Date(x.day)).join('. ')}`:`Planned ${items.length} for today`);
 }
+function d27Item(id){return d27List(d27Key()).find(x=>x.id===id);}
+function d27Toggle(id){const x=d27Item(id);if(!x)return;x.done=!x.done;saveData();renderHome();if(curRoute==='now')renderNow();}
+function d27Flip(id){const x=d27Item(id);if(!x||x.s==null)return;x.s=(x.s+720)%1440;saveData();renderHome();}
+function d27Del(k,id){appData.dayPlan[k]=d27List(k).filter(x=>x.id!==id);if(!appData.dayPlan[k].length)delete appData.dayPlan[k];saveData();renderHome();renderCalAhead();}
+function d27Water(n){
+  if(!appData.water)appData.water={};
+  const k=d27Key();appData.water[k]=Math.max(0,(appData.water[k]||0)+n);saveData();d27RenderHome();
+}
+function d27WaterGoal(){openPrompt({title:'Daily water goal',prompt:'Ounces per day.',label:'Ounces',value:appData.waterGoal||'',onSave:v=>{const n=parseInt(v,10);appData.waterGoal=n>0?n:null;saveData();d27RenderHome();}});}
+function d27Habit(id){
+  if(!appData.habitLog)appData.habitLog={};
+  const k=d27Key(),d=appData.habitLog[k]=appData.habitLog[k]||{};
+  if(d[id])delete d[id];else d[id]=1;
+  saveData();d27RenderHome();
+}
+function d27AddHabit(){openPrompt({title:'New daily habit',prompt:'Something you either did today or did not.',label:'Habit',value:'',onSave:v=>{const t=v.trim();if(!t)return;(appData.habits=appData.habits||[]).push({id:'h'+Date.now(),t});saveData();d27RenderHome();d27RenderHabitList();}});}
+function d27DelHabit(id){appData.habits=(appData.habits||[]).filter(h=>h.id!==id);saveData();d27RenderHabitList();}
+function d27RenderHabitList(){
+  const el=$id('d27HabitList');if(!el)return;
+  el.innerHTML=(appData.habits||[]).map(h=>`<div class="row"><span class="grow"><span class="row-t">${esc(h.t)}</span>${h.wk?'<span class="row-s">Weekdays</span>':''}</span><span class="muted">${DP.streak(appData.habitLog||{},h,new Date())}d streak</span><button class="ibtn sm" data-ico="trash" aria-label="Remove ${esc(h.t)}" onclick="d27DelHabit('${esc(h.id)}')"></button></div>`).join('')+`<button class="btn quiet sm" style="margin-top:var(--s3)" onclick="d27AddHabit()">Add habit</button>`;
+  paintIcons(el);
+}
+function d27RenderHome(){
+  const day=$id('d27Day');if(!day)return;
+  const now=new Date(),k=d27Key(),list=DP.sort(d27List(k));
+  setText('d27DayMeta',list.length?`${list.filter(x=>x.done).length} of ${list.length}`:'');
+  day.innerHTML=list.length?list.map(x=>`<div class="row${x.done?' done':''}">
+    <input type="checkbox" class="ck" aria-label="Done: ${esc(x.t)}" ${x.done?'checked':''} onchange="d27Toggle(${x.id})">
+    ${x.s!=null?`<button class="d27-time" title="Switch AM or PM" onclick="d27Flip(${x.id})">${d27Fmt(x.s)}</button>`:''}
+    <span class="grow"><span class="row-t">${esc(x.t)}</span>${x.m?`<span class="row-s">${x.m} min</span>`:''}</span>
+    <button class="ibtn sm" data-ico="x" aria-label="Remove ${esc(x.t)}" onclick="d27Del('${k}',${x.id})"></button></div>`).join('')
+    :`<p class="muted">Nothing planned. Try: gym at 5, call the park district at 9, dentist Jan 14 at 2pm for 45 min</p>`;
+  const habits=(appData.habits||[]).filter(h=>!h.wk||!DP.weekend(now)),log=(appData.habitLog||{})[k]||{};
+  setText('d27HabMeta',habits.length?`${habits.filter(h=>log[h.id]).length} of ${habits.length}`:'');
+  $id('d27Hab').innerHTML=habits.length?habits.map(h=>{const n=DP.streak(appData.habitLog||{},h,now);
+    return `<label class="ckrow"><input type="checkbox" class="ck" ${log[h.id]?'checked':''} onchange="d27Habit('${esc(h.id)}')"><span class="ckt grow">${esc(h.t)}</span>${n?`<span class="muted">${n}d</span>`:''}</label>`;}).join('')
+    :`<button class="btn quiet sm" onclick="d27AddHabit()">Add a habit</button>`;
+  const oz=(appData.water||{})[k]||0,g=appData.waterGoal;
+  $id('d27WatMeta').innerHTML=`<button class="btn ghost sm" onclick="d27WaterGoal()">${g?'Goal '+g+' oz':'Set goal'}</button>`;
+  $id('d27Wat').innerHTML=`<div class="d27-oz">${oz} oz</div>${g?`<div class="prog" style="margin-top:var(--s2)"><div class="prog-f${oz>=g?' ok':''}" style="width:${Math.min(100,oz/g*100)}%"></div></div>`:''}
+    <div class="d27-btns">${[8,16,24].map(n=>`<button class="btn sm" onclick="d27Water(${n})">+${n}</button>`).join('')}${oz?`<button class="btn quiet sm" onclick="d27Water(-8)">&minus;8</button>`:''}</div>`;
+  const goals=appData.visionBoard||[],open=goals.filter(v=>!v.done&&v.state!=='2028');
+  setText('d27GoalMeta',goals.length?`${goals.filter(v=>v.done).length} of ${goals.length-goals.filter(v=>v.state==='2028').length}`:'');
+  const next=open.filter(v=>v.due).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,4);
+  $id('d27Goal').innerHTML=(next.length?next.map(v=>`<div class="row"><span class="grow"><span class="row-t">${esc(v.title)}</span></span><span class="${v.due<k?'status bad':'muted'}" style="flex-shrink:0">${v.due<k?'Overdue':d27Date(v.due)}</span></div>`).join(''):`<p class="muted">${goals.length?'No goals with a date coming up.':'No goals loaded yet.'}</p>`)+
+    `<div class="d27-btns"><button class="btn quiet sm" onclick="goTo('visionboard')">All goals</button></div>`;
+  paintIcons(day);
+}
+
+function addVB(){
+  const title=$id('vbTitle')?.value.trim();
+  if(!title){showToast('Type the goal first');$id('vbTitle')?.focus();return;}
+  if(!appData.visionBoard)appData.visionBoard=[];
+  const group=$id('vbGroup').value.trim()||'Other',like=appData.visionBoard.find(v=>v.group===group);
+  appData.visionBoard.push({id:Date.now(),title,why:'',category:like?like.category:'personal',group,sub:'',due:$id('vbDue').value||'',state:'',added:TODAY,done:false});
+  $id('vbTitle').value='';$id('vbDue').value='';
+  const f=$id('vbForm');if(f)f.open=false;
+  saveData();renderVB();showToast('Goal added');
+}
+const VB_STATES=[['','Open'],['done','Done'],['auto','Autopilot'],['2028','2028']];
+let vbOpen=null;
 function renderVB(){
   const grid=$id('vbGrid'),emp=$id('vbEmpty');if(!grid)return;
-  const items=appData.visionBoard||[];
-  if(!items.length){grid.innerHTML='';if(emp)emp.style.display='';paintIcons(emp);return;}
-  if(emp)emp.style.display='none';
-  grid.innerHTML=items.map(item=>`<div class="vbc${item.done?' done':''}">
-    <div class="vbc-cat" style="color:${VBC[item.category]||'var(--accent)'}">${esc(item.category)}</div>
-    <div class="vbc-t">${esc(item.title)}</div>
-    ${item.why?`<div class="vbc-w">${esc(item.why)}</div>`:''}
-    <div class="vbc-f">
-      <button class="btn quiet sm" onclick="toggleVB(${item.id})">${item.done?'Reopen':'Mark done'}</button>
-      <button class="ibtn sm" data-ico="trash" aria-label="Delete goal" style="margin-left:auto" onclick="delVB(${item.id})"></button>
-    </div>
-  </div>`).join('');
+  const items=appData.visionBoard||[],sum=$id('vbSummary');
+  if(emp)emp.style.display=items.length?'none':'';
+  if(sum)sum.style.display=items.length?'':'none';
+  if(!items.length){grid.innerHTML='';paintIcons(emp);return;}
+  /* Goals saved before 2027 have no area or status; "done" still counts. */
+  const st=v=>v.state||(v.done?'done':''),n=x=>items.filter(v=>st(v)===x).length;
+  sum.innerHTML=[['','Open'],['done','Done'],['auto','On autopilot'],['2028','Moved to 2028']].map(([x,l])=>`<div class="metric"><div class="metric-v">${n(x)}</div><div class="metric-l">${l}</div></div>`).join('');
+  const groups=[...new Set([...items.filter(v=>v.group),...items].map(v=>v.group||'Earlier goals'))];
+  if(!vbOpen)vbOpen=new Set(groups.slice(0,1));
+  const dl=$id('vbGroups');if(dl)dl.innerHTML=groups.map(x=>`<option value="${esc(x)}">`).join('');
+  const today=d27Key();
+  grid.innerHTML=groups.map(gn=>{
+    const list=items.filter(v=>(v.group||'Earlier goals')===gn),live=list.filter(v=>st(v)!=='2028'),done=live.filter(v=>v.done).length;
+    let sub='';
+    return `<details class="goalgrp" data-g="${esc(gn)}" ${vbOpen.has(gn)?'open':''}><summary><span class="grow">${esc(gn)}</span><span class="muted">${done} of ${live.length}</span></summary>`+
+      list.map(v=>{const head=v.sub&&v.sub!==sub?`<div class="goalsub">${esc(v.sub)}</div>`:'';sub=v.sub||sub;
+        return head+`<div class="goalrow${v.done?' done':''}"><span class="grow"><span class="row-t">${esc(v.title)}</span>${v.why?`<span class="row-s">${esc(v.why)}</span>`:''}${v.due?`<span class="row-s"${v.due<today&&!v.done&&st(v)!=='2028'?' style="color:var(--danger)"':''}>By ${d27Date(v.due)}${v.due.slice(0,4)==='2027'?'':', '+v.due.slice(0,4)}</span>`:''}</span>
+        <select class="sel" aria-label="Status of ${esc(v.title)}" onchange="setVB(${v.id},this.value)">${VB_STATES.map(([x,l])=>`<option value="${x}"${st(v)===x?' selected':''}>${l}</option>`).join('')}</select>
+        <button class="ibtn sm" data-ico="trash" aria-label="Delete ${esc(v.title)}" onclick="delVB(${v.id})"></button></div>`;}).join('')+`</details>`;
+  }).join('');
+  grid.querySelectorAll('.goalgrp').forEach(d=>d.addEventListener('toggle',()=>{d.open?vbOpen.add(d.dataset.g):vbOpen.delete(d.dataset.g);}));
   paintIcons(grid);
+}
+/* The Garden wraps toggleVB to reward a finished goal, so done always goes through it. */
+function setVB(id,state){
+  const i=(appData.visionBoard||[]).find(x=>x.id===id);if(!i)return;
+  const done=state==='done'||state==='auto';
+  if(done!==!!i.done)window.toggleVB(id);
+  i.state=state;saveData();renderVB();
 }
 function toggleVB(id){
   const i=(appData.visionBoard||[]).find(x=>x.id===id);if(!i)return;
-  i.done=!i.done;if(i.done)showToast('Goal achieved');
+  i.done=!i.done;i.state=i.done?'done':'';if(i.done)showToast('Goal achieved');
   saveData();renderVB();
 }
-function delVB(id){appData.visionBoard=(appData.visionBoard||[]).filter(i=>i.id!==id);saveData();renderVB();}
+function delVB(id){
+  const i=(appData.visionBoard||[]).find(x=>x.id===id);
+  if(!i||!confirm(`Delete "${i.title}"?`))return;
+  appData.visionBoard=appData.visionBoard.filter(x=>x.id!==id);saveData();renderVB();
+}
+/* Goals are private and this source is public, so they come from a file, never from the code. */
+async function d27LoadFile(inp){
+  const file=inp.files[0];inp.value='';if(!file)return;
+  let d;try{d=JSON.parse(await file.text());}catch(e){d=null;}
+  if(!d||!Array.isArray(d.goals)||!d.goals.every(g=>g&&g.k&&g.title)){showToast('That is not a goals file');return;}
+  const res=DP.merge(appData.visionBoard,d.goals,Date.now());appData.visionBoard=res.board;
+  appData.habits=appData.habits||[];
+  (d.habits||[]).forEach(h=>{if(h.id&&h.t&&/^[\w-]+$/.test(h.id)&&!appData.habits.some(x=>x.id===h.id))appData.habits.push({id:h.id,t:String(h.t),...(h.wk?{wk:1}:{})});});
+  vbOpen=null;saveData();renderVB();renderHome();
+  showToast(res.added?`Loaded ${res.added} goals`:'Goals are up to date');
+}
 
 // ── RSS READER ─────────────────────────────────────────────
 let rssItems=[];
@@ -3886,7 +4066,7 @@ function aiContext(){
 
 const AI_SYS=`You are the execution assistant inside JoshOS, Josh Sonnenberg's personal operating system.
 
-Josh runs PVI / Elgin Sign, Print Club, Midwest Fleet and Stefania Vending, works a full-time job 6AM-2PM, and has ADHD and OCD. Your job is to reduce his decision fatigue: help him work out what the highest-ROI thing to do right now is, break work into 10-30 minute missions with a clear definition of done, name what is actually blocking him, and tell him what can safely wait.
+Josh is self-employed and runs Precision Vinyl and Ink, Chicago Promotional Group, Elgin Yard Signs and Dynamic QR. Execution comes before optimization: near-term cash and follow-ups outrank building or redesigning systems. Your job is to reduce his decision fatigue: help him work out what the highest-ROI thing to do right now is, break work into 10-30 minute missions with a clear definition of done, name what is actually blocking him, and tell him what can safely wait.
 
 Be a direct, specific consultant, not a therapist and not a cheerleader. Concrete beats general: name the actual task, the actual next physical step, the actual number. If something he is doing is low-value, say so plainly.
 
@@ -5785,30 +5965,40 @@ boot();
 
 // Day structure with energy modes (foundation for energy-aware scheduling)
 const AZ_BLOCKS=[
-  {s:300, e:360, label:'Morning activation + priming', tag:'Pre-Work', type:'personal',mode:'routine'},
-  {s:360, e:840, label:'Full-time job',                tag:'Work',     type:'work',    mode:'deep'},
-  {s:840, e:900, label:'Commute + decompress',         tag:'Buffer',   type:'buffer',  mode:'routine'},
-  {s:900, e:1020,label:'PVI production, orders, shop', tag:'PVI',      type:'work',    mode:'admin',   biz:'pvi'},
-  {s:1020,e:1140,label:'Print Club + revenue calls',   tag:'Revenue',  type:'work',    mode:'communication',biz:'print'},
-  {s:1140,e:1260,label:'Deep work: drone, Spanish, systems',tag:'Growth',type:'personal',mode:'creative',biz:'personal'},
-  {s:1260,e:1350,label:'Wind down: reading only',     tag:'Shutdown', type:'shutdown',mode:'personal'}
+  {s:255, e:300, label:'Wake up, drive to Midtown',              tag:'Pre-Work', type:'personal',mode:'routine'},
+  {s:300, e:375, label:'Midtown workout',                        tag:'Gym',      type:'personal',mode:'routine'},
+  {s:375, e:405, label:'Shower, breakfast, drive',               tag:'Buffer',   type:'buffer',  mode:'routine'},
+  {s:405, e:480, label:'Rule of 100: outreach emails',           tag:'Outreach', type:'work',    mode:'communication',biz:'pvi'},
+  {s:480, e:660, label:'Calls, follow-ups, quotes',              tag:'Sales',    type:'work',    mode:'communication',biz:'pvi'},
+  {s:660, e:720, label:'Lunch',                                  tag:'Buffer',   type:'buffer',  mode:'routine'},
+  {s:720, e:780, label:'Business posting (Mon to Thu)',          tag:'Posting',  type:'work',    mode:'creative',biz:'print'},
+  {s:780, e:960, label:'Office and production',                  tag:'Office',   type:'work',    mode:'deep',    biz:'pvi'},
+  {s:960, e:1080,label:'Admin and wrap-up',                      tag:'Admin',    type:'work',    mode:'admin',   biz:'print'},
+  {s:1080,e:1140,label:'Dinner',                                 tag:'Buffer',   type:'buffer',  mode:'routine'},
+  {s:1140,e:1185,label:'ASL and Spanish',                        tag:'Study',    type:'personal',mode:'creative',biz:'personal'},
+  {s:1290,e:1320,label:'Nightly log and tomorrow\u2019s top 10, lights out at 10',tag:'Shutdown',type:'shutdown',mode:'personal'}
 ];
-const AZ_PRIOS=[{k:'pvi',label:'PVI / Elgin Sign',field:'pviTask'},{k:'print',label:'Print Club',field:'printTask'},{k:'personal',label:'Personal',field:'personalTask'}];
+/* The structure is weekdays only. */
+function azBlocksToday(){return [0,6].includes(new Date().getDay())?[]:AZ_BLOCKS;}
+const AZ_PRIOS=[{k:'pvi',label:'Precision Vinyl and Ink',field:'pviTask'},{k:'print',label:'Other brands',field:'printTask'},{k:'personal',label:'Personal',field:'personalTask'}];
 
 function azEnsure(){
   if(!appData.assist)appData.assist={};
   const a=appData.assist;
   ['dump','decisions','people','memory'].forEach(k=>{if(!Array.isArray(a[k]))a[k]=[];});
-  if(!a.purposes)a.purposes={pvi:'Build a sustainable promotional products business',print:'Recurring revenue: 500 subs in 90 days',personal:'A life that is more than work'};
+  if(!a.purposes)a.purposes={pvi:'The cash engine that pays you',print:'Brands that sell without your time',personal:'A life that is more than work'};
   /* The old default carried an em dash. Only the untouched default is rewritten; edited text is the user's. */
   if(a.purposes.print==='Recurring revenue \u2014 500 subs in 90 days')a.purposes.print='Recurring revenue: 500 subs in 90 days';
+  /* Same rule for the 2026 defaults: replaced only if never edited. */
+  if(a.purposes.pvi==='Build a sustainable promotional products business')a.purposes.pvi='The cash engine that pays you';
+  if(a.purposes.print==='Recurring revenue: 500 subs in 90 days')a.purposes.print='Brands that sell without your time';
   if(!a.prioritiesDone)a.prioritiesDone={};
   if(!a.energy)a.energy={};
   return a;
 }
 function azMins(){const n=new Date();return n.getHours()*60+n.getMinutes();}
-function azBlockNow(){const m=azMins();return AZ_BLOCKS.find(b=>m>=b.s&&m<b.e)||null;}
-function azBlockNext(){const m=azMins();return AZ_BLOCKS.find(b=>b.s>m)||null;}
+function azBlockNow(){const m=azMins();return azBlocksToday().find(b=>m>=b.s&&m<b.e)||null;}
+function azBlockNext(){const m=azMins();return azBlocksToday().find(b=>b.s>m)||null;}
 function azFmtMin(min){let h=Math.floor(min/60),mm=min%60,ap=h>=12?'PM':'AM';h=h%12||12;return h+':'+String(mm).padStart(2,'0')+' '+ap;}
 function azPrioDone(k){const a=azEnsure();return !!(a.prioritiesDone[gDK()]&&a.prioritiesDone[gDK()][k]);}
 function azMeaningfulToday(){
@@ -5853,7 +6043,12 @@ function azNextAction(){
       cands.push({score:55+(d.importance||1)*8,title:'Decide: '+d.title,kind:'decision',why:'An unmade decision is an open loop your brain keeps paying for.'});
     });
     if(!appData.checks?.e3&&m<900)cands.push({score:50,title:'Revenue action before 3 PM',kind:'check',why:azWhyChain('pvi','Revenue action')});
-    if(blk&&blk.biz==='print'){const sc=appData.scorecard?.[TODAY]||{};if((sc.signups||0)<6)cands.push({score:58,title:`Print Club signups: ${sc.signups||0}/6 today`,kind:'scorecard',why:azWhyChain('print','Signups')});}
+    if(blk&&blk.tag==='Sales'&&!(scScores.asks>0))cands.push({score:58,title:'Make one money ask over $2K',kind:'scorecard',why:azWhyChain('pvi','Money ask')});
+    /* what he typed for today: the item whose time has come outranks everything */
+    d27List(d27Key()).filter(x=>!x.done).forEach(x=>{
+      const live=x.s!=null&&m>=x.s&&m<x.s+(x.m||30);
+      if(live||x.s==null)cands.push({score:live?95:48,title:x.t,kind:'plan',plan:x,why:'On today\u2019s plan.'});
+    });
     a.dump.filter(d=>d.type==='task'&&!d.done).forEach(d=>{
       cands.push({score:30+Math.min((d.postpones||0)*4,12),title:d.text,kind:'task',task:d,why:'Captured by you, still open.'});
     });
@@ -5864,8 +6059,8 @@ function azNextAction(){
 }
 function azWhyChain(biz,task){
   const a=azEnsure();
-  const goal=(appData.visionBoard||[]).find(v=>!v.done&&(biz==='personal'?['personal','health','lifestyle'].includes(v.category):['business','financial'].includes(v.category)));
-  const proj=biz==='pvi'?'PVI / Elgin Sign':biz==='print'?'Print Club':'Personal growth';
+  const goal=(appData.visionBoard||[]).find(v=>!v.done&&v.state!=='2028'&&(biz!=='print'||v.group!=='Precision Vinyl and Ink')&&(biz==='personal'?['personal','health','lifestyle'].includes(v.category):['business','financial'].includes(v.category)));
+  const proj=biz==='pvi'?'Precision Vinyl and Ink':biz==='print'?'Other brands':'Personal growth';
   const tail=[proj,goal&&goal.title,a.purposes[biz]].filter(Boolean).map(azEsc);
   return `Serves <b>${tail.join('</b> \u2192 <b>')}</b>`;
 }
@@ -5884,7 +6079,7 @@ let azMomentumDismissed=false,azRecoveryOpen=false,azTakeoverPlan='',azPrepared=
 const IMPACT_LABEL={pvi:'Revenue',print:'Revenue',personal:'Personal'};
 
 function missionCard(b,na,blk){
-  const impact=b.kind==='priority'?(IMPACT_LABEL[b.prio.k]||'Priority'):b.kind==='task'?'Captured':'System';
+  const impact=b.kind==='priority'?(IMPACT_LABEL[b.prio.k]||'Priority'):b.kind==='task'?'Captured':b.kind==='plan'?'Planned':'System';
   const dod=(b.task&&b.task.dod)||'';
   const mins=(b.task&&b.task.mins)||null;
   const first=azFiveMin(b.task||b.title);
@@ -5906,6 +6101,7 @@ function missionCard(b,na,blk){
     <div class="mission-actions">
       <button class="btn primary" onclick="azStartFocus(${jsStr(b.title)},${jsStr(dod)})">${ico('play')}Start focus</button>
       ${b.kind==='priority'?`<button class="btn" onclick="azMarkPrio('${b.prio.k}')">${ico('check')}Mark done</button>`:''}
+      ${b.kind==='plan'?`<button class="btn" onclick="d27Toggle(${b.plan.id})">${ico('check')}Mark done</button>`:''}
       ${b.kind==='task'?`<button class="btn" onclick="azTaskDone(${b.task.id})">${ico('check')}Mark done</button>
         <button class="btn quiet" onclick="azPostpone(${b.task.id})">Not now</button>`:''}
     </div>
@@ -5985,7 +6181,7 @@ function renderNow(){
   const weakSys=Object.entries(SYS).map(([s,ids])=>({s,left:ids.filter(id=>!appData.checks[id])})).filter(x=>x.left.length).sort((x,y)=>y.left.length-x.left.length)[0];
   html+=`<section class="az-sec"><h3>Minimum viable day<small>if everything else fails, these still count</small></h3>
     <div class="az-row"><span class="tag">Work</span><span class="grow">${mvdWork?azEsc(mvdWork.t):'<span class="muted">covered</span>'}</span></div>
-    <div class="az-row"><span class="tag">Personal</span><span class="grow">${mvdPers?azEsc(mvdPers)+(azPrioDone('personal')?' ✓':''):'Phone off, reading by 10:30'}</span></div>
+    <div class="az-row"><span class="tag">Personal</span><span class="grow">${mvdPers?azEsc(mvdPers)+(azPrioDone('personal')?' ✓':''):'Nightly log, lights out by 10'}</span></div>
     <div class="az-row"><span class="tag">Progress</span><span class="grow">${weakSys?'One check in '+azEsc(CI_DATA[weakSys.s].t):'<span class="muted">all systems touched</span>'}</span></div>
     <div class="row-s" style="padding-left:var(--s2)">Everything else can move.</div></section>`;
 
@@ -6000,8 +6196,8 @@ function renderNow(){
       <p class="row-s" style="margin-bottom:var(--s3);padding-left:0">A short brief for what is coming, built from what you have already captured.</p>
       <div class="hstack" style="flex-wrap:wrap">
         <button class="btn quiet sm" onclick="azPrepare('tomorrow')">For tomorrow</button>
-        <button class="btn quiet sm" onclick="azPrepare('pvi')">For the PVI block</button>
-        <button class="btn quiet sm" onclick="azPrepare('print')">For revenue calls</button>
+        <button class="btn quiet sm" onclick="azPrepare('pvi')">For sales calls</button>
+        <button class="btn quiet sm" onclick="azPrepare('print')">For the other brands</button>
       </div>
       ${azPrepared?`<div style="margin-top:var(--s4)">${azPrepared}</div>`:''}
     </section>
@@ -6101,7 +6297,7 @@ function renderCapture(){
   </div>`;
 
   html+=`<details class="disclose"><summary>Why layer: what each front is actually for</summary><div class="disclose-body">`+
-    [['pvi','PVI / Elgin Sign'],['print','Print Club'],['personal','Personal']].map(([k,l])=>
+    [['pvi','Precision Vinyl and Ink'],['print','Other brands'],['personal','Personal']].map(([k,l])=>
       `<div class="field"><label class="field-l">${l}</label>
        <input class="inp" value="${azEsc(a.purposes[k]||'')}" placeholder="Why this matters…" onchange="azEnsure().purposes['${k}']=this.value;saveData()"></div>`).join('')+
     `<p class="row-s" style="padding-left:0">These appear under every recommended action on Now.</p></div></details>`;
@@ -6179,14 +6375,14 @@ function azRecoveryHTML(){
 }
 function azTakeover(){
   const m=azMins();
-  const rest=AZ_BLOCKS.filter(b=>b.e>m);
+  const rest=azBlocksToday().filter(b=>b.e>m);
   const plan=rest.map(b=>{
     let what=b.label;
     if(b.biz){const p=AZ_PRIOS.find(x=>x.k===b.biz);const t=(appData.morning?.[p.field]||'').trim();if(t&&!azPrioDone(b.biz))what=t;}
     else if(b.type==='work'){const na=azEnsure().dump.find(d=>d.type==='task'&&!d.done);if(na)what=b.label+' · then: '+na.text;}
     return `<div class="az-row"><span class="az-tag">${azFmtMin(Math.max(b.s,m))}–${azFmtMin(b.e)}</span><span class="grow">${azEsc(what)}</span></div>`;
   }).join('');
-  azTakeoverPlan=plan+`<div style="font-family:var(--font-mono);font-size:.52rem;color:var(--text-muted);margin-top:.35rem">A recommendation, not an order.</div>`;
+  azTakeoverPlan=(plan||'<div class="az-row">Nothing is scheduled for the rest of today.</div>')+`<div style="font-family:var(--font-mono);font-size:.52rem;color:var(--text-muted);margin-top:.35rem">A recommendation, not an order.</div>`;
   renderNow();
 }
 function azPrepare(what){
@@ -6196,14 +6392,13 @@ function azPrepare(what){
     AZ_PRIOS.forEach(p=>{const t=(appData.morning?.[p.field]||'').trim();if(t&&!azPrioDone(p.k))add('CARRY',azEsc(t)+' (unfinished today)');});
     a.decisions.filter(d=>!d.resolved).slice(0,3).forEach(d=>add('DECIDE',azEsc(d.title)+(d.deadline?' · by '+d.deadline:'')));
     azOpenLoops().slice(0,3).forEach(l=>add('LOOP',azEsc(l.text)));
-    add('FIRST','5:00 AM activation: water, matcha, priority before phone');
+    add('FIRST','4:15 AM: water, matcha, priority before phone');
   } else {
     const biz=what;
     const p=AZ_PRIOS.find(x=>x.k===(biz==='print'?'print':'pvi'));
     const t=(appData.morning?.[p.field]||'').trim();
     if(t)add('PRIORITY',azEsc(t)+(azPrioDone(p.k)?' ✓ done':''));
-    if(biz==='print'){const sc=appData.scorecard?.[TODAY]||{};add('SCORE',`Signups ${sc.signups||0}/6 · Quotes ${sc.quotes||0}/3 · Touches ${sc.touches||0}/10`);}
-    else{const sc=appData.scorecard?.[TODAY]||{};add('SCORE',`Touches ${sc.touches||0}/10 · Quotes ${sc.quotes||0}/3`);}
+    add('SCORE',SC_M.map(m=>`${SC_LABEL[m.k]} ${scScores[m.k]||0}/${m.g}`).join(' · '));
     a.people.filter(pp=>(pp.openItem||'').trim()).slice(0,4).forEach(pp=>add('PERSON',azEsc(pp.name)+': '+azEsc(pp.openItem)));
     a.memory.filter(mm=>mm.type==='context').slice(0,3).forEach(mm=>add('CONTEXT',azEsc(mm.fact)));
   }
