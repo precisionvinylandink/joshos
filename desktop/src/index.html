@@ -1218,8 +1218,14 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
 .fin-brow{display:grid;grid-template-columns:1fr auto auto;gap:var(--s2) var(--s3);align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:var(--fs-sm)}
 .fin-brow:last-child{border-bottom:none}
 .fin-brow .prog{grid-column:1/-1}
+.fin-tbl{width:100%;border-collapse:collapse;font-size:var(--fs-sm);font-variant-numeric:tabular-nums}
+.fin-tbl th,.fin-tbl td{text-align:right;padding:6px var(--s2);border-bottom:1px solid var(--border);white-space:nowrap}
+.fin-tbl th:first-child,.fin-tbl td:first-child{text-align:left}
+.fin-tbl th{color:var(--text-muted);font-weight:500}
 @media (max-width:820px){
   .fin-row{flex-wrap:wrap}
+  .fin-leak{grid-template-columns:1fr auto}
+  .fin-leak .fin-acc{grid-column:1/-1;grid-row:2}
   .fin-amt{min-width:0}
 }
 
@@ -2173,6 +2179,7 @@ body.locked #tb,body.locked #sb,body.locked #content{visibility:hidden;pointer-e
             <button class="fin-tab" data-tab="txns" onclick="finTabGo('txns',this)">Transactions</button>
             <button class="fin-tab" data-tab="cashflow" onclick="finTabGo('cashflow',this)">Cash Flow</button>
             <button class="fin-tab" data-tab="budget" onclick="finTabGo('budget',this)">Budget</button>
+            <button class="fin-tab" data-tab="leaks" onclick="finTabGo('leaks',this)">Leaks</button>
             <button class="fin-tab" data-tab="recurring" onclick="finTabGo('recurring',this)">Recurring</button>
             <button class="fin-tab" data-tab="balance" onclick="finTabGo('balance',this)">Balance Sheet</button>
             <button class="fin-tab" data-tab="review" onclick="finTabGo('review',this)">Review</button>
@@ -8763,7 +8770,18 @@ var FIN=(function(){
 
 /* ── Canonical config - the only place these numbers exist ──────────────── */
 var CFG={
-  RETENTION_MONTHS:24,        // posted txns older than this compact into monthly archive
+  RETENTION_MONTHS:48,        // three full past years plus the current one stay itemized
+  /* 50/30/20 plan + leak report */
+  PLAN_SPLIT:{needs:50,wants:30,save:20},
+  INCOME_BASIS_MONTHS:6,      // median of this many full months when no income is typed
+  LEAK_MIN_YEAR_CENTS:6000,   // under $60 a year is not worth a decision
+  LEAK_SMALL_CENTS:2000,      // "small" purchase: median at or under this
+  LEAK_SMALL_COUNT:24,        // ...bought at least this often in 12 months
+  LEAK_HABIT_COUNT:6,LEAK_HABIT_YEAR_CENTS:60000,
+  LEAK_CREEP_PCT:25,LEAK_CREEP_CENTS:15000,
+  LEAK_SUB_CONF:0.7,
+  LEAK_CUT:{fees:100,delivery:50,small:50,creep:25,habit:25,subscription:0}, // starting cut %, editable per leak
+  CHECKIN_DAYS:7,
   TRANSFER_WINDOW_DAYS:4,     // opposite amounts within this window are transfer candidates
   TRANSFER_AUTO_DAYS:2,       // auto-pair only inside this tighter window
   TRANSFER_MIN_CENTS:100,     // ignore sub-$1 noise
@@ -8850,6 +8868,7 @@ function sanitizeId(s){return String(s||'').replace(/[^a-zA-Z0-9_.:-]/g,'_').sli
 /* ── Merchant normalization ─────────────────────────────────────────────── */
 function normalizeMerchant(s){
   s=String(s||'').trim();
+  s=s.replace(/^((debit|digital|debit card|digital card) (card )?purchase( return)?( -)?|(ach )?(withdrawal|deposit) (from|to)|preauthorized (withdrawal|deposit) (from|to)|recurring payment( to)?) /i,'');
   s=s.replace(/^(SQ \*|TST\*\s?|PAYPAL \*|PP\*|POS |DEBIT |CREDIT |CHECKCARD |ACH |WEB |PMT\*|PY \*)/i,'');
   s=s.replace(/#\s?\d+/g,'').replace(/\b\d{5,}\b/g,'').replace(/\s{2,}/g,' ').trim();
   return s.slice(0,60);
@@ -8860,6 +8879,9 @@ function merchantKey(t){return normalizeMerchant(t.merchant||t.name).toLowerCase
    rule always outranks these (see categorize precedence). Order matters -
    "uber eats" must hit before "uber". */
 var SYSTEM_MERCHANTS=[
+  [/overdraft|interest charge|late fee|past due fee|atm fee|cash advance|foreign transaction|\bnsf\b|maintenance fee/i,'cat_fees'],
+  [/capital one.*(pymt|pmt|payment)|crcardpmt|paypal credit|self (financial|lender)/i,'cat_debt'],
+  [/midtown/i,'cat_health'],
   [/uber\s*eats|doordash|grubhub|postmates/i,'cat_dining'],
   [/netflix|spotify|hulu|disney\+|paramount|peacock|youtube\s*prem|apple\.com|icloud|patreon|audible/i,'cat_subscriptions'],
   [/uber|lyft|metra|ventra|cta /i,'cat_transport'],
@@ -8926,6 +8948,11 @@ function ensure(app){
    'manualAssets','inboxDismissed','alertCfg','archive','seenImports'].forEach(function(k){
     if(!f[k]||typeof f[k]!=='object'||Array.isArray(f[k]))f[k]={};
   });
+  if(!f.plan||typeof f.plan!=='object')f.plan={};
+  if(!f.plan.split)f.plan.split={needs:CFG.PLAN_SPLIT.needs,wants:CFG.PLAN_SPLIT.wants,save:CFG.PLAN_SPLIT.save};
+  if(!f.plan.buckets)f.plan.buckets={};
+  if(!f.plan.cuts)f.plan.cuts={};
+  if(!('incomeCents' in f.plan))f.plan.incomeCents=null;
   ['rules','netWorth','audit'].forEach(function(k){if(!Array.isArray(f[k]))f[k]=[];});
   if(!f.biz||typeof f.biz!=='object')f.biz={};
   if(!f.biz.items||typeof f.biz.items!=='object')f.biz.items={};
@@ -9072,6 +9099,13 @@ function categorize(app,t){
   if(t.domain==='LIFE'){
     if(t.amountCents>0&&/payroll|direct dep|dir dep|salary/.test(key))
       return{categoryId:'cat_paycheck',by:'system',confidence:0.8};
+    var acctKind=(f.accounts[t.accountId]||{}).kind;
+    /* A delivery platform paying IN is driver income, not a dining refund. */
+    if(t.amountCents>0&&acctKind!=='credit'&&/grubhub|doordash|uber/i.test(key)&&!/refund|return|reversal/i.test(t.name||''))
+      return{categoryId:'cat_income',by:'system',confidence:0.7};
+    /* A payment landing on a card is the other half of a transfer. */
+    if(t.amountCents>0&&acctKind==='credit'&&/pymt|pmt|payment/i.test(t.name||''))
+      return{categoryId:'cat_transfer',by:'system',confidence:0.8};
     for(i=0;i<SYSTEM_MERCHANTS.length;i++){
       if(SYSTEM_MERCHANTS[i][0].test(key))return{categoryId:SYSTEM_MERCHANTS[i][1],by:'system',confidence:0.7};
     }
@@ -9770,6 +9804,214 @@ function spendingReport(app,opts,now){
   return{month:month,domain:domain,income:income,spend:spend,archive:archived};
 }
 
+/* ── 50/30/20 plan ── needs / wants / save, and what is safe to spend ───── */
+var BUCKETS=['needs','wants','save'];
+var CAT_BUCKET={cat_housing:'needs',cat_utilities:'needs',cat_groceries:'needs',cat_transport:'needs',cat_auto:'needs',
+  cat_insurance:'needs',cat_health:'needs',cat_debt:'save',cat_savings:'save'};
+function bucketOfCategory(app,catId){
+  var f=ensure(app),c=f.categories[catId];
+  if(!c||catId==='cat_uncat')return null;
+  if(c.kind!=='expense')return null;
+  return f.plan.buckets[catId]||CAT_BUCKET[catId]||'wants';
+}
+function setPlan(app,p,now){
+  var f=ensure(app);
+  if(p.split){
+    var n=0,bad=false;
+    BUCKETS.forEach(function(b){var v=Number(p.split[b]);if(!isFinite(v)||v<0)bad=true;n+=v;});
+    if(bad||Math.round(n)!==100)return{ok:false,reason:'split_must_total_100'};
+    f.plan.split={needs:Number(p.split.needs),wants:Number(p.split.wants),save:Number(p.split.save)};
+  }
+  if(p.incomeCents!==undefined)f.plan.incomeCents=p.incomeCents==null?null:Math.max(0,cents(p.incomeCents));
+  audit(f,'plan.set','plan',null,JSON.stringify(f.plan.split),'user',now);
+  return{ok:true};
+}
+function setCategoryBucket(app,catId,b,now){
+  var f=ensure(app);
+  if(BUCKETS.indexOf(b)<0||!f.categories[catId])return{ok:false,reason:'bad_bucket'};
+  f.plan.buckets[catId]=b;audit(f,'plan.bucket',catId,null,b,'user',now);
+  return{ok:true};
+}
+/* The weekly check-in: one tap judges one purchase and marks it reviewed. */
+function setTxnBucket(app,id,b,now){
+  var f=ensure(app),t=f.txns[id];
+  if(!t)return{ok:false,reason:'not_found'};
+  if(BUCKETS.indexOf(b)<0)return{ok:false,reason:'bad_bucket'};
+  t.bucket=b;t.reviewed=true;t.updatedAt=iso(now);
+  return{ok:true};
+}
+function checkin(app,now){
+  var from=addDays(dayOf(now),-CFG.CHECKIN_DAYS),f=ensure(app);
+  return values(f.txns).filter(function(t){
+    return t.domain==='LIFE'&&t.amountCents<0&&!t.transferId&&!t.reviewed&&t.status!=='removed'&&t.status!=='reversed'&&
+      t.date>=from&&(f.categories[t.categoryId]||{}).kind!=='transfer';
+  }).sort(function(a,b){return a.date<b.date?1:-1;});
+}
+/* Personal money that counts: no transfers, no removed rows, LIFE only. */
+function lifeRows(app){
+  var f=ensure(app),out=[];
+  values(f.txns).forEach(function(t){
+    if(t.status==='removed'||t.status==='reversed'||t.transferId)return;
+    contributions(t).forEach(function(c){
+      if(c.domain!=='LIFE'||(f.categories[c.categoryId]||{}).kind==='transfer')return;
+      out.push({t:t,date:t.date,month:monthOf(t.date),amountCents:c.amountCents,categoryId:c.categoryId,
+        bucket:(!t.splits&&t.bucket)||bucketOfCategory(app,c.categoryId)});
+    });
+  });
+  return out;
+}
+function isIncome(app,r){return r.amountCents>0&&((ensure(app).categories[r.categoryId]||{}).kind==='income'||r.categoryId==='cat_uncat');}
+function planStatus(app,month,now){
+  var f=ensure(app),rows=lifeRows(app),spent={needs:0,wants:0,save:0},unsorted=0,income=0,byMonth={};
+  rows.forEach(function(r){
+    if(isIncome(app,r)){if(r.month<month)byMonth[r.month]=(byMonth[r.month]||0)+r.amountCents;if(r.month===month)income+=r.amountCents;return;}
+    if(r.month!==month)return;
+    if(r.bucket)spent[r.bucket]-=r.amountCents;else unsorted-=r.amountCents;
+  });
+  var prior=[],m=prevMonth(month),i;
+  for(i=0;i<CFG.INCOME_BASIS_MONTHS;i++){if(byMonth[m])prior.push(byMonth[m]);m=prevMonth(m);}
+  var basis=f.plan.incomeCents!=null?f.plan.incomeCents:prior.length?Math.round(median(prior)):income;
+  var src=f.plan.incomeCents!=null?'typed':prior.length?'median of last '+prior.length+' month'+(prior.length>1?'s':''):'this month so far';
+  var target={};BUCKETS.forEach(function(b){target[b]=Math.round(basis*f.plan.split[b]/100);});
+  var today=dayOf(now),end=addDays(addDays(month+'-01',31).slice(0,7)+'-01',-1);
+  var daysLeft=today>end?0:daysBetween(today<month+'-01'?month+'-01':today,end)+1;
+  /* Unsorted spending counts against wants until it is named: an unknown
+     charge must never make you look like you have more to spend. */
+  var safe=target.wants-spent.wants-Math.max(0,unsorted);
+  return{month:month,incomeCents:income,basisCents:basis,basisSource:src,split:f.plan.split,target:target,spent:spent,
+    unsortedCents:unsorted,safeCents:safe,daysLeft:daysLeft,
+    safePerWeekCents:daysLeft?Math.round(Math.max(0,safe)/Math.max(1,daysLeft/7)):0};
+}
+
+/* ── Leak report ── where personal money goes, by merchant, over years ──── */
+var BRANDS=[[/grubhub/,'Grubhub','delivery'],[/doordash|^dd \*/,'DoorDash','delivery'],[/uber\s*\*?\s*eats/,'Uber Eats','delivery'],
+  [/postmates/,'Postmates','delivery'],[/instacart/,'Instacart','delivery'],[/^uber/,'Uber'],[/^lyft/,'Lyft'],
+  [/amazon prime|prime video/,'Amazon Prime'],[/amazon|amzn/,'Amazon'],[/apple\.com|apple com bill/,'Apple'],
+  [/mcdonald/,"McDonald's"],[/dunkin/,'Dunkin'],[/starbucks/,'Starbucks'],[/7-eleven|7 eleven/,'7-Eleven'],
+  [/speedway/,'Speedway'],[/walmart|wal-mart|wm supercenter/,'Walmart'],[/target/,'Target'],[/paypal/,'PayPal']];
+function brand(t){
+  var k=merchantKey(t),i;
+  for(i=0;i<BRANDS.length;i++)if(BRANDS[i][0].test(k))return{key:BRANDS[i][1].toLowerCase(),name:BRANDS[i][1],type:BRANDS[i][2]||null};
+  var n=normalizeMerchant(t.merchant||t.name).replace(/\*.*$/,'').replace(/\s+\S+\s(IL|WI|IN|NY|CA|FL|TX)$/,'').replace(/\s+\d+$/,'').trim()||'(no description)';
+  return{key:n.toLowerCase(),name:n,type:null};
+}
+function looksBusiness(t){
+  var k=merchantKey(t);
+  return SYSTEM_MERCHANTS_WORK.some(function(m){return m[0].test(k);})||/s&s activewear|sanmar|4over|b2sign/i.test(k);
+}
+/* Months each personal account actually covers, and the holes in between. A
+   leak total over missing statements is a wrong total, so say so. */
+function coverage(app){
+  var f=ensure(app),by={};
+  values(f.txns).forEach(function(t){
+    if(t.status==='removed'||(f.accounts[t.accountId]||{}).domain!=='LIFE')return;
+    (by[t.accountId]=by[t.accountId]||{})[monthOf(t.date)]=1;
+  });
+  return Object.keys(by).map(function(id){
+    var ms=Object.keys(by[id]).sort(),miss=[],m=ms[ms.length-1];
+    while(m>ms[0]){m=prevMonth(m);if(!by[id][m])miss.push(m);}
+    return{accountId:id,name:f.accounts[id].name,from:ms[0],to:ms[ms.length-1],months:ms.length,missing:miss.reverse()};
+  });
+}
+function leakReport(app,now){
+  var f=ensure(app),all=lifeRows(app),rows=all.filter(function(r){return !isIncome(app,r);});
+  if(!rows.length)return{ok:false,reason:'no_data'};
+  var last=rows[0].date,first=rows[0].date;
+  rows.forEach(function(r){if(r.date>last)last=r.date;if(r.date<first)first=r.date;});
+  /* Anchored on the newest transaction, not today: statements that stop in
+     October must not make November look like a frugal month. */
+  var from12=addDays(last,-364),from24=addDays(last,-729);
+  var days=Math.min(365,daysBetween(first,last)+1),months=Math.max(1,days/(365/12));
+  var hasPrior=first<=addDays(from24,31);
+  var streams={};
+  values(f.recurring).forEach(function(s){
+    if(s.expectedAmountCents<0&&s.confidence>=CFG.LEAK_SUB_CONF&&['monthly','quarterly','yearly'].indexOf(s.cadence)>=0&&['active','uncertain'].indexOf(s.status)>=0)
+      streams[s.key]=1;
+  });
+  var g={},cats={},unnamed={},biz={totalCents:0,merchants:{}},spend12=0,years={};
+  rows.forEach(function(r){
+    var out=-r.amountCents,b=brand(r.t),in12=r.date>=from12,y=r.date.slice(0,4);
+    years[y]=1;
+    if(looksBusiness(r.t)){if(in12){biz.totalCents+=out;biz.merchants[b.name]=(biz.merchants[b.name]||0)+out;}return;}
+    if(in12)spend12+=out;
+    var c=cats[r.categoryId]=cats[r.categoryId]||{categoryId:r.categoryId,name:(f.categories[r.categoryId]||{}).name||r.categoryId,bucket:bucketOfCategory(app,r.categoryId),last12Cents:0,byYear:{}};
+    c.byYear[y]=(c.byYear[y]||0)+out;if(in12)c.last12Cents+=out;
+    if(r.categoryId==='cat_uncat'){
+      var u=unnamed[b.key]=unnamed[b.key]||{key:b.key,name:b.name,count:0,totalCents:0};
+      u.count++;u.totalCents+=out;return;
+    }
+    if(r.bucket!=='wants')return;
+    var k=r.categoryId==='cat_fees'?'fees':b.key;
+    var x=g[k]=g[k]||{key:k,name:k==='fees'?'Bank fees & interest':b.name,brandType:b.type,byCat:{},amts:[],count12:0,last12Cents:0,prev12Cents:0,totalCents:0,byYear:{},sub:0};
+    x.totalCents+=out;x.byYear[y]=(x.byYear[y]||0)+out;
+    if(in12){x.last12Cents+=out;x.byCat[r.categoryId]=(x.byCat[r.categoryId]||0)+out;if(out>0){x.count12++;x.amts.push(out);}
+      if(streams[merchantKey(r.t)+'|'+r.t.accountId+'|out'])x.sub++;}
+    else if(r.date>=from24)x.prev12Cents+=out;
+  });
+  var leaks=[];
+  values(g).forEach(function(x){
+    if(x.last12Cents<=0)return;
+    var med=x.amts.length?median(x.amts):0,type=null;
+    var creep=hasPrior&&x.prev12Cents>0&&x.last12Cents-x.prev12Cents>=CFG.LEAK_CREEP_CENTS&&x.last12Cents>=x.prev12Cents*(1+CFG.LEAK_CREEP_PCT/100);
+    if(x.key==='fees')type='fees';
+    else if(x.last12Cents<CFG.LEAK_MIN_YEAR_CENTS)return;
+    else if(x.brandType==='delivery')type='delivery';
+    else if(x.sub>=x.count12/2&&x.sub>0||x.byCat.cat_subscriptions>=x.last12Cents/2)type='subscription';
+    else if(med<=CFG.LEAK_SMALL_CENTS&&x.count12>=CFG.LEAK_SMALL_COUNT)type='small';
+    else if(creep)type='creep';
+    else if(x.count12>=CFG.LEAK_HABIT_COUNT&&x.last12Cents>=CFG.LEAK_HABIT_YEAR_CENTS)type='habit';
+    if(!type)return;
+    var cut=f.plan.cuts[x.key]!=null?f.plan.cuts[x.key]:CFG.LEAK_CUT[type];
+    leaks.push({key:x.key,name:x.name,type:type,count12:x.count12,typicalCents:Math.round(med),last12Cents:x.last12Cents,
+      prev12Cents:hasPrior?x.prev12Cents:null,totalCents:x.totalCents,byYear:x.byYear,byCat:x.byCat,rising:creep,
+      cutPct:cut,savesCents:Math.round(x.last12Cents*cut/100)});
+  });
+  leaks.sort(function(a,b){return b.last12Cents-a.last12Cents;});
+  var tot=0,save=0;leaks.forEach(function(l){tot+=l.last12Cents;save+=l.savesCents;});
+  var un=values(unnamed).filter(function(u){return u.totalCents>0;}).sort(function(a,b){return b.totalCents-a.totalCents;});
+  var unTot=0;un.forEach(function(u){unTot+=u.totalCents;});
+  return{ok:true,from:from12>first?from12:first,to:last,firstDate:first,months:months,partialYear:days<360,spend12Cents:spend12,
+    leaks:leaks,leakCents:tot,savesCents:save,years:Object.keys(years).sort(),
+    categories:values(cats).sort(function(a,b){return b.last12Cents-a.last12Cents;}),
+    unnamed:un,unnamedCents:unTot,business:biz};
+}
+function setLeakCut(app,key,pct,now){
+  var f=ensure(app);pct=Number(pct);
+  if(!isFinite(pct)||pct<0||pct>100)return{ok:false,reason:'bad_pct'};
+  f.plan.cuts[key]=pct;audit(f,'plan.cut',key,null,pct,'user',now);
+  return{ok:true};
+}
+/* Name a merchant once: every unreviewed row from it follows, and so does
+   every future one. */
+function nameMerchant(app,key,catId,now){
+  var f=ensure(app),names={},n=0;
+  if(!f.categories[catId])return{ok:false,reason:'no_such_category'};
+  values(f.txns).forEach(function(t){if(t.domain==='LIFE'&&t.amountCents<0&&t.categoryId==='cat_uncat'&&brand(t).key===key)names[merchantKey(t)]=1;});
+  Object.keys(names).forEach(function(m){addRule(app,{match:{merchant:m,domain:'LIFE',sign:'out'},set:{categoryId:catId}},now);});
+  n=applyRulesRetro(app,now).recategorized;
+  return{ok:true,rules:Object.keys(names).length,recategorized:n};
+}
+/* Next year's monthly limits: what you really spent, minus the cuts. */
+function draftBudget(app,now){
+  var f=ensure(app),r=leakReport(app,now);
+  if(!r.ok)return r;
+  var d=dayOf(now),year=Number(d.slice(0,4))+(d.slice(5,7)==='12'?1:0);
+  var cut={};
+  r.leaks.forEach(function(l){Object.keys(l.byCat).forEach(function(c){cut[c]=(cut[c]||0)+l.byCat[c]*l.cutPct/100;});});
+  var items=r.categories.filter(function(c){return c.bucket&&c.last12Cents>0;}).map(function(c){
+    var avg=c.last12Cents/r.months,lim=Math.max(0,(c.last12Cents-(cut[c.categoryId]||0))/r.months);
+    return{categoryId:c.categoryId,name:c.name,bucket:c.bucket,avgCents:Math.round(avg),limitCents:Math.round(lim/500)*500};
+  });
+  var a=0,l=0;items.forEach(function(i){a+=i.avgCents;l+=i.limitCents;});
+  return{ok:true,year:year,items:items,avgCents:a,limitCents:l,months:r.months};
+}
+function applyDraftBudget(app,now){
+  var d=draftBudget(app,now);
+  if(!d.ok)return d;
+  for(var m=1;m<=12;m++)d.items.forEach(function(i){budgetSet(app,d.year+'-'+('0'+m).slice(-2),i.categoryId,i.limitCents,{},now);});
+  return{ok:true,year:d.year,categories:d.items.length};
+}
+
 /* ── Net worth ── by domain, side by side, never merged into one pool ───── */
 function netWorthCompute(app,now){
   var f=ensure(app);
@@ -10240,10 +10482,12 @@ function parseCsv(text){
     return out.map(function(c){return c.trim();});
   }
   var head=cells(lines[0]).map(function(h){return h.toLowerCase();});
-  var di=-1,ai=-1,ni=-1,dbi=-1,cri=-1;
+  var di=-1,ai=-1,ni=-1,dbi=-1,cri=-1,ti=-1,ci=-1;
   head.forEach(function(h,i){
     if(di<0&&/date/.test(h))di=i;
-    if(ai<0&&/^amount|amt/.test(h))ai=i;
+    if(ai<0&&/^amount|amt|^transaction amount/.test(h))ai=i;
+    if(ti<0&&/^(transaction )?type$/.test(h))ti=i;
+    if(ci<0&&h==='category')ci=i;
     if(ni<0&&/desc|name|payee|memo|merchant/.test(h))ni=i;
     if(dbi<0&&/debit|withdraw/.test(h))dbi=i;
     if(cri<0&&/credit|deposit/.test(h))cri=i;
@@ -10276,6 +10520,11 @@ function parseCsv(text){
     var date=parseDate(c[di]);
     var amt=null;
     if(ai>=0)amt=parseAmount(c[ai]);
+    /* Capital One 360: unsigned amount, direction in its own column. */
+    if(amt!=null&&ti>=0){
+      if(/^debit$/i.test(c[ti]))amt=-Math.abs(amt);
+      else if(/^credit$/i.test(c[ti]))amt=Math.abs(amt);
+    }
     if(amt==null&&(dbi>=0||cri>=0)){
       var deb=dbi>=0?parseAmount(c[dbi]):null;
       var cre=cri>=0?parseAmount(c[cri]):null;
@@ -10284,11 +10533,21 @@ function parseCsv(text){
     }
     var name=ni>=0?c[ni]:c.filter(function(x,j){return j!==di&&j!==ai;}).join(' ');
     if(!date||amt==null||amt===0){errors.push({line:i+1,raw:lines[i].slice(0,80)});continue;}
-    txns.push({date:date,amountCents:amt,name:name||'(imported)'});
+    txns.push({date:date,amountCents:amt,name:name||'(imported)',categoryHint:ci>=0?bankCategory(c[ci]):null});
   }
   if(!txns.length)return{ok:false,reason:'no_rows',txns:[],errors:errors};
   var importId='imp_'+hash(text.length+'|'+txns.length+'|'+txns[0].date+'|'+txns[0].amountCents+'|'+(txns[txns.length-1].date));
   return{ok:true,txns:txns,errors:errors,importId:importId};
+}
+/* Bank-supplied category names (Capital One card export) → ours. A hint only. */
+function bankCategory(s){
+  s=String(s||'').toLowerCase();
+  var M=[[/dining/,'cat_dining'],[/grocer/,'cat_groceries'],[/gas|automotive/,'cat_auto'],[/merchandise/,'cat_shopping'],
+    [/phone|cable|utilit/,'cat_utilities'],[/health/,'cat_health'],[/entertain/,'cat_entertainment'],
+    [/travel|airfare|lodging|car rental/,'cat_travel'],[/fee|interest/,'cat_fees'],[/insurance/,'cat_insurance'],
+    [/^payment/,'cat_transfer']];
+  for(var i=0;i<M.length;i++)if(M[i][0].test(s))return M[i][1];
+  return null;
 }
 function importCsv(app,accountId,text,now){
   var f=ensure(app);
@@ -10296,14 +10555,19 @@ function importCsv(app,accountId,text,now){
   var p=parseCsv(text);
   if(!p.ok)return p;
   if(f.seenImports[p.importId])return{ok:false,reason:'already_imported',importId:p.importId};
-  var raws=p.txns.map(function(t,i){
-    return{sourceId:p.importId+'_'+i,accountId:accountId,date:t.date,
-      amountCents:t.amountCents,name:t.name};
+  /* The id is the CONTENT (account, day, amount, name, nth identical one that
+     day), so two exports whose dates overlap cannot count a purchase twice. */
+  var nth={};
+  var raws=p.txns.map(function(t){
+    var k=accountId+'|'+t.date+'|'+t.amountCents+'|'+t.name.toLowerCase().replace(/\s+/g,' ');
+    nth[k]=(nth[k]||0)+1;
+    return{sourceId:'c_'+t.date+'_'+t.amountCents+'_'+hash(k)+'_'+nth[k],accountId:accountId,date:t.date,
+      amountCents:t.amountCents,name:t.name,categoryHint:t.categoryHint};
   });
   var res=ingest(app,'import',raws,now);
   f.seenImports[p.importId]=iso(now);
   audit(f,'import.csv',p.importId,null,res.added+' rows','user',now);
-  return{ok:true,importId:p.importId,result:res,errors:p.errors};
+  return{ok:true,importId:p.importId,rows:raws.length,duplicates:raws.length-res.added-res.rejected,result:res,errors:p.errors};
 }
 
 /* ── Sandbox ── obviously fake, fully isolated. Entering stashes the real
@@ -10464,6 +10728,10 @@ return{
   markExpectedReceived:markExpectedReceived,markExpectedMissed:markExpectedMissed,
   matchExpected:matchExpected,suggestedExpectedMatches:suggestedExpectedMatches,
   events:events,forecast:forecast,
+  BUCKETS:BUCKETS,bucketOfCategory:bucketOfCategory,setPlan:setPlan,setCategoryBucket:setCategoryBucket,
+  setTxnBucket:setTxnBucket,checkin:checkin,planStatus:planStatus,
+  coverage:coverage,leakReport:leakReport,setLeakCut:setLeakCut,nameMerchant:nameMerchant,
+  draftBudget:draftBudget,applyDraftBudget:applyDraftBudget,
   budgetSet:budgetSet,budgetStatus:budgetStatus,spendingReport:spendingReport,
   netWorthCompute:netWorthCompute,netWorthSnapshot:netWorthSnapshot,netWorthTrend:netWorthTrend,
   upsertDebt:upsertDebt,removeDebt:removeDebt,payoffPlan:payoffPlan,
@@ -10599,6 +10867,7 @@ function finRenderMoney(){
     else if(_finTab==='txns')html=finVTxns();
     else if(_finTab==='cashflow')html=finVCashflow();
     else if(_finTab==='budget')html=finVBudget();
+    else if(_finTab==='leaks')html=finVLeaks();
     else if(_finTab==='recurring')html=finVRecurring();
     else if(_finTab==='balance')html=finVBalance();
     else if(_finTab==='review')html=finVReview();
@@ -10778,6 +11047,7 @@ function finVBudget(){
     '<b>'+month+'</b>'+
     '<button class="btn quiet sm" onclick="finMonthNav(1)">&rarr;</button>'+
     '<span class="ssl">Income '+finM(s.incomeCents)+' · Spend '+finM(s.spendCents)+' · Net '+finMS(s.netCents)+'</span></div>';
+  h+=finVPlan(month,now);
   h+='<section class="sec"><div class="sec-h"><h3 class="sec-t">Category budgets</h3><span class="sec-sub">set a limit to track it; rollover carries the remainder</span></div>';
   var budgeted={};
   s.items.forEach(function(i){budgeted[i.categoryId]=i;});
@@ -10786,13 +11056,121 @@ function finVBudget(){
     var it=budgeted[c.id];
     var spent=it?it.spentCents:((rep.spend.find(function(r){return r.categoryId===c.id;})||{amountCents:0}).amountCents);
     var bar=it?'<div class="prog"><div class="prog-f" style="width:'+Math.min(100,it.pct)+'%;'+(it.pct>100?'background:var(--accent2)':'')+'"></div></div>':'';
-    return '<div class="fin-brow"><span class="fin-name">'+esc(c.name)+'</span>'+
+    var bk=FIN.bucketOfCategory(appData,c.id);
+    return '<div class="fin-brow"><span class="fin-name">'+esc(c.name)+' <select class="fin-catsel" aria-label="Bucket for '+esc(c.name)+'" onchange="finSetBucket(\''+c.id+'\',this.value)">'+
+      FIN.BUCKETS.map(function(b){return '<option value="'+b+'"'+(b===bk?' selected':'')+'>'+(b==='save'?'Save':FIN_BUCKET_L[b])+'</option>';}).join('')+'</select></span>'+
       '<span class="fin-acc">'+finM(spent)+(it?' / '+finM(it.effectiveLimitCents):'')+(it&&it.rolloverInCents?' <span class="fin-chip">+'+finM(it.rolloverInCents)+' rollover</span>':'')+'</span>'+
       '<input class="hi" style="width:80px" placeholder="limit $" value="'+(it?Math.round(it.limitCents/100):'')+'" onchange="finSetBudget(\''+month+'\',\''+c.id+'\',this.value)">'+
       bar+'</div>';
   }).join('');
   h+='</section>';
   return h;
+}
+var FIN_BUCKET_L={needs:'Needs',wants:'Wants',save:'Savings & debt'};
+var FIN_LEAK_L={fees:'fees',delivery:'delivery',subscription:'subscription',small:'small & often',creep:'creeping up',habit:'habit'};
+function finVPlan(month,now){
+  var p=FIN.planStatus(appData,month,now);
+  var h='<div class="mstrip">'+
+    '<div class="metric"><div class="metric-v"'+(p.safeCents<0?' style="color:var(--accent2)"':'')+'>'+finM(p.safeCents,true)+'</div><div class="metric-l">'+(p.safeCents<0?'Over your wants limit':'Safe to spend on wants')+'</div></div>'+
+    '<div class="metric"><div class="metric-v">'+finM(p.safePerWeekCents,true)+'</div><div class="metric-l">Per week · '+p.daysLeft+' days left</div></div>'+
+    '<div class="metric"><div class="metric-v">'+finM(p.basisCents,true)+'</div><div class="metric-l">Monthly income ('+esc(p.basisSource)+')</div></div></div>';
+  h+='<section class="sec"><div class="sec-h"><h3 class="sec-t">Needs, wants, savings</h3><span class="sec-sub">'+p.split.needs+' / '+p.split.wants+' / '+p.split.save+'</span></div>';
+  h+=FIN.BUCKETS.map(function(b){
+    var pct=p.target[b]>0?Math.round(p.spent[b]/p.target[b]*100):0,over=b!=='save'&&pct>100;
+    return '<div class="fin-brow"><span class="fin-name">'+FIN_BUCKET_L[b]+'</span><span class="fin-acc">'+finM(p.spent[b])+' / '+finM(p.target[b])+'</span>'+
+      '<div class="prog"><div class="prog-f" style="width:'+Math.max(0,Math.min(100,pct))+'%;'+(over?'background:var(--accent2)':'')+'"></div></div></div>';
+  }).join('');
+  if(p.unsortedCents>0)h+='<p class="ssl">'+finM(p.unsortedCents)+' has no category yet. It counts against wants until you name it.</p>';
+  h+='<div class="hstack" style="flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)">'+
+    FIN.BUCKETS.map(function(b){return '<label class="fin-inline">'+FIN_BUCKET_L[b]+' % <input class="hi" id="finPl_'+b+'" inputmode="numeric" style="width:52px" value="'+p.split[b]+'"></label>';}).join('')+
+    '<label class="fin-inline">Monthly income <input class="hi" id="finPl_inc" style="width:90px" placeholder="auto" value="'+(finState().plan.incomeCents!=null?(finState().plan.incomeCents/100):'')+'"></label>'+
+    '<button class="btn quiet sm" onclick="finSavePlan()">Save plan</button></div></section>';
+  return h;
+}
+function finSavePlan(){
+  var sp={};FIN.BUCKETS.forEach(function(b){sp[b]=Number(document.getElementById('finPl_'+b).value);});
+  var raw=document.getElementById('finPl_inc').value.trim();
+  var r=FIN.setPlan(appData,{split:sp,incomeCents:raw?finDollars('finPl_inc'):null},finNow());
+  if(!r.ok)return showToast('The three percentages have to total 100');
+  saveData();finRenderMoney();showToast('Plan saved');
+}
+function finSetBucket(c,b){FIN.setCategoryBucket(appData,c,b,finNow());saveData();finRenderMoney();}
+function finJudge(id,b){FIN.setTxnBucket(appData,id,b,finNow());saveData();finRenderMoney();}
+function finVCheckin(now){
+  var ts=FIN.checkin(appData,now);
+  var h='<section class="sec"><div class="sec-h"><h3 class="sec-t">Weekly check-in</h3><span class="sec-sub">'+(ts.length?ts.length+' to judge':'done')+'</span></div>';
+  if(!ts.length)return h+'<p class="muted">Every purchase from the last 7 days has been judged.</p></section>';
+  return h+ts.slice(0,20).map(function(t){
+    return '<div class="fin-row" style="flex-wrap:wrap"><span class="fin-date">'+t.date.slice(5)+'</span><span class="fin-name">'+esc(t.merchant||t.name)+'</span><span class="fin-amt out">'+finMS(t.amountCents)+'</span>'+
+      '<span class="hstack" style="gap:var(--s1)">'+[['needs','Need'],['wants','Want'],['save','Save']].map(function(b){return '<button class="btn quiet sm" onclick="finJudge(\''+t.id+'\',\''+b[0]+'\')">'+b[1]+'</button>';}).join('')+'</span></div>';
+  }).join('')+'</section>';
+}
+var _finLeakKeys=[],_finUnKeys=[];
+function finVLeaks(){
+  var now=finNow(),accs=FIN.listAccounts(appData).filter(function(a){return a.domain==='LIFE';});
+  FIN.detectRecurring(appData,now);
+  var r=FIN.leakReport(appData,now),cov=FIN.coverage(appData),h='';
+  if(r.ok){
+    var d=FIN.draftBudget(appData,now);
+    h+='<div class="mstrip">'+
+      '<div class="metric"><div class="metric-v">'+finM(r.leakCents,true)+'</div><div class="metric-l">Leaks, last '+(r.partialYear?Math.round(r.months)+' months':'12 months')+'</div></div>'+
+      '<div class="metric"><div class="metric-v">'+finM(r.savesCents,true)+'</div><div class="metric-l">Kept with the cuts below</div></div>'+
+      '<div class="metric"><div class="metric-v">'+finM(Math.round(r.spend12Cents/r.months),true)+'</div><div class="metric-l">Average personal spend a month</div></div></div>';
+    if(r.unnamed.length){
+      _finUnKeys=r.unnamed.map(function(u){return u.key;});
+      var cats=FIN.listCategories(appData,'LIFE').filter(function(c){return c.kind!=='income'&&c.id!=='cat_uncat';});
+      h+='<section class="sec"><div class="sec-h"><h3 class="sec-t">Name these first</h3><span class="sec-sub">'+finM(r.unnamedCents,true)+' not in any leak yet. Name one and every charge from it follows</span></div>'+
+        r.unnamed.slice(0,12).map(function(u,i){
+          return '<div class="fin-row"><span class="fin-name">'+esc(u.name)+'</span><span class="fin-acc">'+u.count+'x</span><span class="fin-amt out">'+finM(u.totalCents)+'</span>'+
+            '<select class="fin-catsel" aria-label="Category for '+esc(u.name)+'" onchange="finNameMerchant('+i+',this.value)"><option value="">Category</option>'+cats.map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>';}).join('')+'</select></div>';
+        }).join('')+'</section>';
+    }
+    _finLeakKeys=r.leaks.map(function(l){return l.key;});
+    h+='<section class="sec"><div class="sec-h"><h3 class="sec-t">Where it leaks</h3><span class="sec-sub">'+r.from+' to '+r.to+'</span></div>'+
+      (r.leaks.length?r.leaks.map(function(l,i){
+        return '<div class="fin-brow fin-leak"><span class="fin-name">'+esc(l.name)+' <span class="fin-chip'+(l.type==='fees'||l.rising?' warn':'')+'">'+FIN_LEAK_L[l.type]+'</span></span>'+
+          '<span class="fin-acc">'+l.count12+'x, usually '+finM(l.typicalCents)+(l.prev12Cents!=null?' · year before '+finM(l.prev12Cents,true):'')+'</span>'+
+          '<span class="hstack" style="gap:var(--s2)"><span class="fin-amt out">'+finM(l.last12Cents,true)+'</span>'+
+          '<label class="fin-inline">Cut <select class="fin-catsel" onchange="finSetCut('+i+',this.value)">'+[0,25,50,75,100].map(function(p){return '<option value="'+p+'"'+(p===l.cutPct?' selected':'')+'>'+p+'%</option>';}).join('')+'</select></label></span></div>';
+      }).join(''):'<p class="muted">No leaks found in what is named so far.</p>')+
+      (r.business.totalCents>0?'<p class="ssl">Left out: '+finM(r.business.totalCents,true)+' that looks like business spending on personal accounts ('+esc(Object.keys(r.business.merchants).slice(0,4).join(', '))+').</p>':'')+'</section>';
+    h+='<section class="sec"><div class="sec-h"><h3 class="sec-t">By year</h3><span class="sec-sub">first and last years may be partial</span></div><div style="overflow-x:auto"><table class="fin-tbl"><thead><tr><th>Category</th>'+r.years.map(function(y){return '<th>'+y+'</th>';}).join('')+'</tr></thead><tbody>'+
+      r.categories.map(function(c){return '<tr><td>'+esc(c.name)+'</td>'+r.years.map(function(y){return '<td>'+(c.byYear[y]?finM(c.byYear[y],true):'-')+'</td>';}).join('')+'</tr>';}).join('')+'</tbody></table></div></section>';
+    h+='<section class="sec"><div class="sec-h"><h3 class="sec-t">'+d.year+' budget</h3><span class="sec-sub">'+finM(d.avgCents,true)+' a month now, '+finM(d.limitCents,true)+' after cuts</span></div>'+
+      d.items.map(function(i){return '<div class="fin-row"><span class="fin-name">'+esc(i.name)+'</span><span class="fin-acc">now '+finM(i.avgCents,true)+'</span><span class="fin-amt">'+finM(i.limitCents,true)+'</span></div>';}).join('')+
+      '<button class="btn primary" style="margin-top:var(--s3)" onclick="finApplyBudget()">Set these as my '+d.year+' limits</button></section>';
+  }
+  h+='<section class="sec"><div class="sec-h"><h3 class="sec-t">Import statements</h3><span class="sec-sub">personal accounts only</span></div>';
+  if(!accs.length)h+='<p class="muted">Add your personal checking or card account first.</p><button class="btn primary sm" onclick="finTabGo(\'balance\')">Add an account</button>';
+  else h+='<div class="hstack" style="flex-wrap:wrap;gap:var(--s2)"><select id="finStAcc" class="fin-catsel" aria-label="Account">'+accs.map(function(a){return '<option value="'+a.id+'">'+esc(a.name)+'</option>';}).join('')+'</select>'+
+    '<input type="file" id="finStFiles" accept=".csv,text/csv" multiple aria-label="CSV files" onchange="finImportFiles(this)"></div>'+
+    '<p class="ssl" id="finStOut" style="margin-top:var(--s2)">Pick as many CSV files as you want. Overlapping dates are fine.</p>';
+  h+=cov.map(function(c){return '<div class="fin-row"><span class="fin-name">'+esc(c.name)+'</span><span class="fin-acc">'+c.from+' to '+c.to+'</span><span class="fin-chip'+(c.missing.length?' warn':'')+'">'+(c.missing.length?'nothing in '+c.missing.slice(0,4).join(', ')+(c.missing.length>4?' +'+(c.missing.length-4):''):'no gaps')+'</span></div>';}).join('')+'</section>';
+  return h;
+}
+function finSetCut(i,p){FIN.setLeakCut(appData,_finLeakKeys[i],p,finNow());saveData();finRenderMoney();}
+function finNameMerchant(i,c){
+  if(!c)return;
+  var r=FIN.nameMerchant(appData,_finUnKeys[i],c,finNow());
+  saveData();finRenderMoney();showToast(r.recategorized+' charges sorted');
+}
+function finApplyBudget(){
+  var y=FIN.draftBudget(appData,finNow()).year;
+  if(Object.keys(finState().budgets).some(function(m){return m.slice(0,4)===String(y);})&&!confirm('Replace the '+y+' limits you already have?'))return;
+  var r=FIN.applyDraftBudget(appData,finNow());
+  saveData();finRenderMoney();showToast(r.categories+' limits set for every month of '+r.year);
+}
+async function finImportFiles(inp){
+  var acc=document.getElementById('finStAcc').value,files=Array.from(inp.files||[]),add=0,dup=0,bad=[];
+  for(var i=0;i<files.length;i++){
+    var r;
+    try{r=FIN.importCsv(appData,acc,await files[i].text(),finNow());}catch(e){r={ok:false,reason:'unreadable'};}
+    if(r.ok){add+=r.result.added;dup+=r.duplicates;if(r.errors.length)bad.push(files[i].name+': '+r.errors.length+' rows skipped');}
+    else bad.push(files[i].name+': '+(r.reason==='already_imported'?'already imported':'not a bank CSV I can read'));
+  }
+  saveData();finRenderMoney();
+  var o=document.getElementById('finStOut');
+  if(o)o.textContent=add+' transactions added'+(dup?', '+dup+' duplicates skipped':'')+(bad.length?'. '+bad.join('. '):'.');
 }
 function finMonthNav(d){
   var now=finNow();
@@ -10885,7 +11263,7 @@ function finVReview(){
   var now=finNow();
   var items=FIN.inbox(appData,now);
   var f=finState();
-  var h='<section class="sec"><div class="sec-h"><h3 class="sec-t">Review queue</h3><span class="sec-sub">'+items.length+' item'+(items.length===1?'':'s')+'</span></div>';
+  var h=finVCheckin(now)+'<section class="sec"><div class="sec-h"><h3 class="sec-t">Review queue</h3><span class="sec-sub">'+items.length+' item'+(items.length===1?'':'s')+'</span></div>';
   if(!items.length)h+='<p class="muted">Nothing needs a decision. That is the goal.</p>';
   h+=items.map(function(i){
     var act='';

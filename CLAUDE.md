@@ -155,6 +155,14 @@ The shared financial domain model for both lenses — LIFE (personal) and WORK
 - **Sandbox** (`FIN.sandboxEnter/Exit`) stashes the real books untouched and
   restores them exactly. Sandbox and real data are never mixed.
 
+#### Leaks, 50/30/20 plan, weekly check-in
+- `f.plan` holds the split, typed income, category buckets and leak cuts. Personal (`LIFE`) only.
+- `FIN.leakReport` is anchored on the newest transaction, not today. Each merchant gets exactly ONE
+  leak type, so totals never double count. Business-looking charges on personal accounts are set aside.
+- Uncategorized spending counts against wants in `FIN.planStatus`, so an unknown charge never inflates safe to spend.
+- Imported rows are identified by content (account, day, amount, name, nth repeat), so overlapping statements are safe.
+- History stays itemized for `RETENTION_MONTHS` (48). **Never commit a statement or a real figure: this repo is public.**
+
 ### Cost Center (shared business costs)
 The other half of the money question. Growth Point 1 answers what comes in; the
 Cost Center answers **what it costs to keep the whole ecosystem alive** across

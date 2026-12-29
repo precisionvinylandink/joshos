@@ -718,18 +718,18 @@ async function run() {
   await check('ancient history compacts into monthly archives with exact totals', () => {
     const { app, chk } = appWithAccounts();
     FIN.ingest(app, 'test', [
-      { sourceId: 'old1', accountId: chk, date: '2023-05-10', amountCents: -10000, name: 'JEWEL-OSCO' },
-      { sourceId: 'old2', accountId: chk, date: '2023-05-12', amountCents: 300000, name: 'ACME PAYROLL' },
+      { sourceId: 'old1', accountId: chk, date: '2022-05-10', amountCents: -10000, name: 'JEWEL-OSCO' },
+      { sourceId: 'old2', accountId: chk, date: '2022-05-12', amountCents: 300000, name: 'ACME PAYROLL' },
       { sourceId: 'new1', accountId: chk, date: D(-3), amountCents: -2000, name: 'RECENT' },
     ], T0);
     const r = FIN.compact(app, T0);
     eq(r.compacted, 2);
     eq(FIN.listTxns(app).length, 1, 'recent history survives');
-    const a = app.finance.archive['2023-05'];
+    const a = app.finance.archive['2022-05'];
     ok(a, 'archive bucket exists');
     eq(a.inCents, 300000);
     eq(a.outCents, 10000);
-    const rep = FIN.spendingReport(app, { month: '2023-05', domain: 'LIFE' }, T0);
+    const rep = FIN.spendingReport(app, { month: '2022-05', domain: 'LIFE' }, T0);
     ok(rep.archive, 'reports can still see the archived month');
   });
   await check('integrity catches a corrupted split', () => {
@@ -744,6 +744,90 @@ async function run() {
     const integ = FIN.integrity(app);
     eq(integ.ok, false);
     ok(integ.problems.some(p => p.code === 'split_sum'));
+  });
+
+// ── Leak report, 50/30/20 plan, statement import ────────────────────────────
+/* All figures below are invented. This repo is public: never add real ones. */
+const LNOW = '2026-12-29T18:00:00Z';
+function book(kind) { const a = {}; FIN.addAccount(a, { id: 'chk', name: 'Test checking', domain: 'LIFE', kind: kind || 'checking' }, LNOW); return a; }
+function csv(rows) { return 'Date,Description,Amount\n' + rows.map((r) => r.join(',')).join('\n'); }
+function txs(a) { return Object.values(a.finance.txns); }
+function monthly(from, n, name, amt, day) {
+  const out = []; let [y, m] = from.split('-').map(Number);
+  for (let i = 0; i < n; i++) { out.push([`${y}-${String(m).padStart(2, '0')}-${day || '05'}`, name, amt]); if (++m > 12) { m = 1; y++; } }
+  return out;
+}
+  await check('Capital One 360 export: direction comes from the type column', () => {
+  const a = book();
+  const r = FIN.importCsv(a, 'chk', 'Account Number,Transaction Description,Transaction Date,Transaction Type,Transaction Amount,Balance\n0,Debit Card Purchase - DUNKIN #350111,12/01/26,Debit,6.50,100\n0,Deposit from GRUBHUB INC,12/02/26,Credit,200.00,300', LNOW);
+  ok(r.ok, 'accepted'); eq(r.result.added, 2);
+  const d = txs(a).find((t) => /DUNKIN/.test(t.name)), g = txs(a).find((t) => /GRUBHUB/.test(t.name));
+  eq(d.amountCents, -650); eq(d.categoryId, 'cat_dining'); eq(g.amountCents, 20000); eq(g.categoryId, 'cat_income', 'driver payout is income');
+  });
+  await check('Overlapping statements never double count, true repeats survive', () => {
+  const a = book();
+  const x = [['2026-12-01', 'DUNKIN', '-5'], ['2026-12-01', 'DUNKIN', '-5'], ['2026-12-02', 'ALDI', '-40']];
+  FIN.importCsv(a, 'chk', csv(x), LNOW);
+  const r = FIN.importCsv(a, 'chk', csv(x.concat([['2026-12-03', 'ALDI', '-9']])), LNOW);
+  eq(r.result.added, 1); eq(r.duplicates, 3); eq(txs(a).length, 4);
+  });
+  await check('Three full years stay itemized', () => {
+  const a = book(); FIN.importCsv(a, 'chk', csv([['2024-01-02', 'DUNKIN', '-5']]), LNOW);
+  eq(FIN.compact(a, '2027-12-30T12:00:00Z').compacted, 0);
+  });
+  await check('Card payment on the card side is a transfer, not income', () => {
+  const a = book('credit');
+  FIN.importCsv(a, 'chk', 'Transaction Date,Posted Date,Card No.,Description,Category,Debit,Credit\n2026-12-03,2026-12-03,0,CAPITAL ONE MOBILE PYMT,Payment/Credit,,50.00\n2026-12-04,2026-12-04,0,SOME BISTRO,Dining,20.00,', LNOW);
+  const s = FIN.planStatus(a, '2026-12', LNOW); eq(s.incomeCents, 0); eq(s.spent.wants, 2000);
+  });
+function leakBook() {
+  const a = book(); let rows = [];
+  rows = rows.concat(monthly('2024-01', 36, 'NETFLIX.COM', '-15.49'));
+  rows = rows.concat(monthly('2024-01', 36, 'LANDLORD LLC', '-700', '01'));
+  rows = rows.concat(monthly('2025-01', 12, 'DOORDASH*THAI', '-20', '10'), monthly('2026-01', 12, 'DOORDASH*TACOS', '-60', '10'));
+  for (const d of ['02', '09', '16', '23']) rows = rows.concat(monthly('2026-01', 12, 'DUNKIN #350' + d, '-6', d));
+  rows = rows.concat(monthly('2026-01', 3, 'OVERDRAFT FEE', '-35', '20'), monthly('2026-01', 12, 'CANVA', '-15', '21'));
+  rows = rows.concat(monthly('2026-01', 12, 'GRUBHUB INC PAYOUT', '3000', '15'), [['2026-12-28', 'MYSTERY SHOP', '-80']]);
+  FIN.importCsv(a, 'chk', csv(rows), LNOW); FIN.detectRecurring(a, LNOW); return a;
+}
+  await check('Leaks: typed once each, rent excluded, business spend set aside', () => {
+  const a = leakBook(), r = FIN.leakReport(a, LNOW), by = {}; r.leaks.forEach((l) => { by[l.name] = l; });
+  eq(by.DoorDash.type, 'delivery'); eq(by.DoorDash.last12Cents, 72000); eq(by.DoorDash.prev12Cents, 24000); ok(by.DoorDash.rising);
+  eq(by.Dunkin.type, 'small'); eq(by.Dunkin.count12, 48); eq(by['Bank fees & interest'].last12Cents, 10500);
+  eq(r.leaks.filter((l) => l.type === 'subscription').length, 1);
+  ok(!r.leaks.some((l) => /landlord/i.test(l.name)), 'unnamed rent is not a leak');
+  eq(r.business.totalCents, 18000); eq(r.leakCents, r.leaks.reduce((n, l) => n + l.last12Cents, 0));
+  });
+  await check('Naming a merchant sorts its whole history', () => {
+  const a = leakBook(); const u = FIN.leakReport(a, LNOW).unnamed.find((x) => /landlord/i.test(x.name));
+  eq(FIN.nameMerchant(a, u.key, 'cat_housing', LNOW).recategorized, 36);
+  ok(!FIN.leakReport(a, LNOW).unnamed.some((x) => /landlord/i.test(x.name)));
+  });
+  await check('Budget = real average minus cuts, set for all 12 months of next year', () => {
+  const a = leakBook(); FIN.setLeakCut(a, 'doordash', 100, LNOW); FIN.setLeakCut(a, 'dunkin', 0, LNOW);
+  const d = FIN.draftBudget(a, LNOW), din = d.items.find((i) => i.categoryId === 'cat_dining');
+  eq(d.year, 2027); eq(din.avgCents, 8400); eq(din.limitCents, 2500, 'only Dunkin is left, rounded to $5');
+  FIN.applyDraftBudget(a, LNOW); eq(Object.keys(a.finance.budgets).length, 12);
+  });
+  await check('Safe to spend: unsorted money counts against wants', () => {
+  const a = leakBook(); const p = FIN.planStatus(a, '2026-12', LNOW);
+  eq(p.basisCents, 300000); eq(p.target.wants, 90000); eq(p.unsortedCents, 70000 + 8000 + 1500);
+  eq(p.safeCents, 90000 - p.spent.wants - p.unsortedCents);
+  ok(!FIN.setPlan(a, { split: { needs: 50, wants: 30, save: 30 } }, LNOW).ok, 'split must total 100');
+  });
+  await check('Check-in: a judged purchase leaves the queue and moves bucket', () => {
+  const a = leakBook(), n = FIN.checkin(a, LNOW).length; ok(n > 0);
+  const t = FIN.checkin(a, LNOW)[0], w = FIN.planStatus(a, '2026-12', LNOW).spent.needs;
+  FIN.setTxnBucket(a, t.id, 'needs', LNOW); eq(FIN.checkin(a, LNOW).length, n - 1);
+  eq(FIN.planStatus(a, '2026-12', LNOW).spent.needs, w - t.amountCents);
+  });
+  await check('City and state come off a merchant, its own words stay', () => {
+    const a = book(); FIN.importCsv(a, 'chk', csv([['2026-12-01', 'CORNER TAP ELGIN IL', '-30']]), LNOW);
+    eq(FIN.leakReport(a, LNOW).unnamed[0].name, 'CORNER TAP');
+  });
+  await check('Coverage names the missing statement months', () => {
+  const a = book(); FIN.importCsv(a, 'chk', csv([['2026-01-05', 'A', '-1'], ['2026-03-05', 'B', '-1']]), LNOW);
+  eq(FIN.coverage(a)[0].missing.join(), '2026-02');
   });
 
   // ── summary ───────────────────────────────────────────────────────────────
