@@ -1500,6 +1500,16 @@ html.shell #tb{padding-left:88px}
 @media(max-width:820px){.ph-main{flex-basis:100%}.calgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.calday{padding:12px 10px;min-width:0}.blockrow{flex-wrap:wrap;gap:4px 10px}.blockrow .bt{width:100%}}
 .lead-c{margin-top:88px}.ph-actions{flex-wrap:wrap;min-width:0}
 @media(max-width:820px){.ph-actions{flex-shrink:1}.ph-actions .status{white-space:normal}}
+/* project page */
+.pr-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 36px}.pr-k .pr-row:last-child{border-bottom:1px solid var(--border)}
+.lead .hi::placeholder{color:#dbe5ff}.gp1-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.gp1-input .hi{flex:none;height:34px;width:100%}
+.pr-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);min-height:46px}.pr-row:last-child{border:0}.pr-row>.grow{min-width:0}
+.pr-row .hi{width:112px;flex:none;text-align:right}.pr-row .hi.wide{width:min(46%,260px);text-align:left}.pr-row.done .row-t{color:var(--text-muted);text-decoration:line-through}
+.pr-m{border-bottom:1px solid var(--border)}.pr-m:last-of-type{border:0}.pr-m>summary{display:flex;align-items:center;gap:12px;padding:14px 0;cursor:pointer;list-style:none;font-weight:550}.pr-m>summary::-webkit-details-marker{display:none}
+.pr-f{display:flex;flex-wrap:wrap;gap:8px 26px;font-size:.88rem;color:var(--text-dim);padding:0 0 10px}.pr-f b{color:var(--text);font-weight:600}
+.pr-add{display:flex;gap:6px;padding:10px 0 16px}.pr-add .inp{flex:1;min-width:0}.pr-lead .lead{cursor:default}
+.lead .hi{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.4);color:#fff;width:120px}
+@media(max-width:820px){.pr-row:has(.wide){flex-wrap:wrap}.pr-row:has(.wide)>.grow{flex-basis:100%}.pr-row .hi.wide{width:100%}.pr-row .hi{font-size:16px}}
 /* 2027 day plan, habits, water, goals */
 .d27-bar{gap:6px;margin-bottom:14px}.d27-bar .inp{height:50px;border:0;border-radius:99px;padding:0 22px}.d27-bar .btn{height:50px;padding:0 24px}
 .d27-grid{gap:var(--gap);margin-bottom:var(--gap)}.d27-card,.goalgrp{border:0;border-radius:var(--r-lg);background:var(--surface)}.d27-card{padding:20px 22px}.goalgrp{padding:0 22px;margin-bottom:var(--gap)}
@@ -1564,6 +1574,10 @@ html.shell #tb{padding-left:88px}
       <div class="ni" role="link" tabindex="0" onclick="goTo('costcenter',this)"><span class="ni-ico" data-ico="coins"></span>Cost Center<span class="badge" id="bdCosts" style="display:none">0</span></div>
     </div>
     <div class="sb-sec">
+      <div class="sb-lbl" id="prNavLbl">Project</div>
+      <div class="ni" role="link" tabindex="0" onclick="goTo('project',this)"><span class="ni-ico" data-ico="car"></span><span id="prNav">Project</span></div>
+    </div>
+    <div class="sb-sec">
       <div class="sb-lbl">Life</div>
       <div class="ni" role="link" tabindex="0" onclick="goTo('growth',this)"><span class="ni-ico" data-ico="trend"></span>Growth &amp; Habits</div>
       <div class="ni" role="link" tabindex="0" onclick="goTo('calendar',this)"><span class="ni-ico" data-ico="calendar"></span>Calendar</div>
@@ -1607,6 +1621,7 @@ html.shell #tb{padding-left:88px}
               <button class="btn" onclick="mNav('capture')"><span data-ico="inbox"></span>Capture</button>
               <button class="btn" onclick="mNav('timelog')"><span data-ico="clock"></span>Log time</button>
               <button class="btn" onclick="mNav('scorecard')"><span data-ico="target"></span>Scorecard</button>
+              <button class="btn" id="homePr" style="display:none" onclick="mNav('project')"><span data-ico="car"></span><span id="homePrT"></span></button>
               <button class="btn primary" onclick="mNav('morning')"><span data-ico="sunrise"></span>Plan the day</button>
             </div>
           </header>
@@ -1721,7 +1736,7 @@ html.shell #tb{padding-left:88px}
       <div class="ph">
         <div class="ph-main">
           <h2>Growth Point 1</h2>
-          <p>$53,990 every month of 2027. Where you are, whether you are on pace, and exactly what has to happen.</p>
+          <p><span id="gp1Lead"></span> Where you are, whether you are on pace, and exactly what has to happen.</p>
         </div>
         <div class="ph-actions">
           <span class="status" id="gp1SyncLine">–</span>
@@ -1759,7 +1774,7 @@ html.shell #tb{padding-left:88px}
           </section>
 
           <section class="sec" aria-labelledby="h-gp1-hist">
-            <div class="sec-h"><h3 class="sec-t" id="h-gp1-hist">Month by month</h3><span class="sec-sub">Same target every month</span></div>
+            <div class="sec-h"><h3 class="sec-t" id="h-gp1-hist">Month by month</h3><span class="sec-sub" id="gp1HistSub"></span></div>
             <div id="gp1History"></div>
           </section>
 
@@ -2079,6 +2094,18 @@ html.shell #tb{padding-left:88px}
           </section>
         </div>
       </div>
+    </div>
+
+    <!-- PROJECT - one big goal, worked weekly. The plan itself is private and loads from a file (appData.project) -->
+    <div class="page" id="page-project">
+      <div class="ph">
+        <div class="ph-main"><h2 id="prTitle">Project</h2><p id="prSub">One big goal, broken into what to do next.</p></div>
+        <div class="ph-actions">
+          <input type="file" id="prFile" accept=".json,application/json" hidden onchange="prLoadFile(this)">
+          <button class="btn" onclick="document.getElementById('prFile').click()"><span data-ico="refresh"></span>Load plan file</button>
+        </div>
+      </div>
+      <div class="pb"><div class="wrap" id="prBody"></div></div>
     </div>
 
     <!-- 2027 GOALS - formerly the Vision Board; same data (appData.visionBoard) -->
@@ -2684,6 +2711,7 @@ window.addEventListener('beforeunload',()=>{archiveToday();saveDataSync();});
 /* One monochrome geometric icon set. Everything strokes currentColor so a
    single CSS color rule drives every state. No emoji in the OS layer. */
 const ICO={
+  car:'<path d="M3 16.5v-3.2l2.2-1.1L7.4 8h7.4l3.6 4 2.6.9v3.6h-2"/><path d="M9.6 16.5h4.8"/><path d="M5.2 12.2h13"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/>',
   home:'<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.5 20v-6h5v6"/>',
   sunrise:'<path d="M12 3v4"/><path d="M5.6 9.6 8 12"/><path d="M18.4 9.6 16 12"/><path d="M3 17h18"/><path d="M6 21h12"/><path d="M8 17a4 4 0 0 1 8 0"/>',
   focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/>',
@@ -2755,6 +2783,7 @@ const ROUTES=[
   {id:'timelog',    label:'Time Log',        ico:'clock',    group:'Work'},
   {id:'bizmoney',   label:'Business Money',  ico:'bank',     group:'Work'},
   {id:'costcenter', label:'Cost Center',     ico:'coins',    group:'Work'},
+  {id:'project',    label:'Project',         ico:'car',      group:'Work'},
   {id:'growth',     label:'Growth & Habits', ico:'trend',    group:'Life'},
   {id:'calendar',   label:'Calendar',        ico:'calendar', group:'Life'},
   {id:'visionboard',label:'2027 Goals',      ico:'compass',  group:'Life'},
@@ -2789,6 +2818,7 @@ function goTo(id,el){
   if(id==='money'){finRenderMoney();if(finBizConfigured())finPull(true);}
   if(id==='bizmoney'){finRenderBiz();if(finBizConfigured())finPull(true);}
   if(id==='costcenter')ccRender();
+  if(id==='project')prRender();
   if(id==='scorecard')renderScorecard();
   if(id==='growth'){d27RenderHabitList();renderGrowthStats();renderGrowthTrend();renderGrowthSystems();renderGrowthEntries();}
   if(id==='calendar'){renderCal();renderFocusBlocks();renderCalAhead();}
@@ -2802,7 +2832,7 @@ function mNav(id){goTo(id,navEl(id));}
 /* The pill navigation is built from the sidebar list, so there is one list of screens. */
 const PN=[...document.querySelectorAll('#sb .sb-sec')].map(sec=>({name:sec.querySelector('.sb-lbl').textContent.replace('Config','Settings'),
   items:[...sec.querySelectorAll('.ni')].map(n=>({id:n.getAttribute('onclick').match(/'(\w+)'/)[1],el:n,
-    label:[...n.childNodes].filter(c=>c.nodeType===3).map(c=>c.textContent).join('').trim()}))}));
+    label:([...n.childNodes].filter(c=>c.nodeType===3).map(c=>c.textContent).join('').trim())||n.textContent.trim()}))}));
 function pnSync(){
   const g=PN.find(x=>x.items.some(i=>i.id===curRoute))||PN[0];
   const pn=document.getElementById('pn'),sn=document.getElementById('sn');if(!pn||!sn)return;
@@ -3026,6 +3056,7 @@ function renderHome(){
   pnSync();
   const s=homeSignals();
   d27RenderHome();
+  prNames();
   renderBrief();
   gp1RenderHome();
   renderHomeMetrics(s);
@@ -4035,6 +4066,126 @@ const DP=(function(){
   return{key:key,plus:plus,weekend:weekend,parse:parse,sort:sort,streak:streak,merge:merge};
 })();
 /* DAY-PLAN:END */
+/* PROJECT-PLAN:BEGIN - DOM-free and clock-injectable; desktop/test/project-plan.test.js runs this exact block.
+   The plan is private and this source is public: names, targets and debts come from a file, never from here. */
+var PR=(function(){
+  var isStr=function(x){return typeof x==='string'&&x.trim()!=='';};
+  var id=function(x){return isStr(x)&&/^[\w-]+$/.test(x);};
+  var whole=function(n){return typeof n==='number'&&isFinite(n)&&n>=0&&Math.floor(n)===n;};
+  var list=function(a,f){return Array.isArray(a)&&a.every(function(x){return x&&id(x.id)&&isStr(x.t)&&(!f||f(x));});};
+  /* Money in the file is whole dollars; state is integer cents. */
+  function check(d){
+    if(!d||d.kind!=='joshos-project')return'not_a_project';
+    if(!isStr(d.title)||!isStr(d.short)||!whole(d.fundGoal))return'missing_title_or_goal';
+    if(!list(d.steps,function(x){return/^\d{4}-\d{2}$/.test(x.m);}))return'bad_steps';
+    if(!list(d.gates)||!list(d.kpis)||!list(d.unknowns))return'bad_lists';
+    if(!list(d.order,function(x){return x.amount==null||whole(x.amount);}))return'bad_order';
+    if(!Array.isArray(d.months)||!d.months.every(function(x){return x&&/^\d{4}-\d{2}$/.test(x.m)&&whole(x.pay);}))return'bad_months';
+    return null;
+  }
+  /* Loading a newer file updates the plan and keeps every tick, payment, answer and added step. */
+  function merge(prev,d){
+    prev=prev||{};
+    var old=function(k){var o={};(prev[k]||[]).forEach(function(x){o[x.id]=x;});return o;};
+    var os=old('steps'),og=old('gates'),oo=old('order'),ou=old('unknowns');
+    return{title:d.title,short:d.short,sub:d.sub||'',fundGoal:d.fundGoal*100,fundSaved:prev.fundSaved||0,
+      steps:d.steps.map(function(x){return{id:x.id,m:x.m,t:x.t,done:!!(os[x.id]&&os[x.id].done)};})
+        .concat((prev.steps||[]).filter(function(x){return x.mine;})),
+      gates:d.gates.map(function(x){return{id:x.id,t:x.t,done:!!(og[x.id]&&og[x.id].done)};}),
+      order:d.order.map(function(x){var o=oo[x.id]||{};return{id:x.id,t:x.t,amount:x.amount==null?null:x.amount*100,paid:o.paid||0,done:!!o.done};}),
+      months:d.months,kpis:d.kpis,
+      unknowns:d.unknowns.map(function(x){return{id:x.id,t:x.t,where:x.where||'',a:(ou[x.id]&&ou[x.id].a)||''};}),
+      run:d.run||[],stop:d.stop||[],revenue:d.revenue||null,
+      paid:prev.paid||{},week:prev.week||{},notes:prev.notes||''};
+  }
+  function cleared(o){return o.done||(o.amount!=null&&o.paid>=o.amount);}
+  function next(p,n){return p.steps.filter(function(x){return!x.done;}).sort(function(a,b){return a.m<b.m?-1:a.m>b.m?1:0;}).slice(0,n);}
+  function weekKey(now){var d=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7),z=function(n){return(n<10?'0':'')+n;};
+    return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate());}
+  /* The month being worked: this one, or the nearest end of the plan. */
+  function month(p,now){var k=now.getFullYear()+'-'+(now.getMonth()<9?'0':'')+(now.getMonth()+1),m=p.months;
+    return m.find(function(x){return x.m===k;})||(m.length&&k<m[0].m?m[0]:m[m.length-1])||null;}
+  function kpiTarget(k,m){var q=Math.floor((+m.slice(5,7)-1)/3);return k.target||(q===0?k.q1:q===3?k.q4:k.q1===k.q4?k.q1:k.q1+' by Q1, '+k.q4+' by Q4');}
+  return{check:check,merge:merge,cleared:cleared,next:next,weekKey:weekKey,month:month,kpiTarget:kpiTarget};
+})();
+/* PROJECT-PLAN:END */
+
+function prNames(){
+  const p=appData.project,n=p?p.short:'Project';
+  setText('prNav',n);setText('prNavLbl',n);setText('homePrT',n);
+  const g=PN.find(x=>x.items[0].id==='project');if(g){g.name=n;g.items[0].label=n;}
+  const rt=ROUTES.find(x=>x.id==='project');if(rt)rt.label=n;
+  const b=$id('homePr');if(b)b.style.display=p?'':'none';
+  pnSync();
+}
+async function prLoadFile(inp){
+  const file=inp.files[0];inp.value='';if(!file)return;
+  let d;try{d=JSON.parse(await file.text());}catch(e){d=null;}
+  prLoad(d);
+}
+function prLoad(d){
+  const bad=PR.check(d)||(d.revenue&&!GP1.validPlan(d.revenue)?'bad_revenue':null);
+  if(bad){showToast('That is not a project plan file');return false;}
+  appData.project=PR.merge(appData.project,d);
+  saveData();prNames();prRender();gp1Render();showToast(d.short+' plan loaded');return true;
+}
+const prM=c=>FIN.fmt(c,{round:true});
+function prSave(){saveData();prRender();}
+function prCents(v){if(String(v).trim()==='')return 0;const r=CC.parseMoney(v);if(!r.ok||r.cents<0){showToast('Type a dollar amount');return null;}return r.cents;}
+function prTick(k,id){const x=appData.project[k].find(y=>y.id===id);if(x){x.done=!x.done;prSave();}}
+function prPaid(id,v){const c=prCents(v);if(c!==null)appData.project.order.find(y=>y.id===id).paid=c;prSave();}
+function prFund(v){const c=prCents(v);if(c!==null)appData.project.fundSaved=c;prSave();}
+function prDist(m,v){const c=prCents(v);if(c!==null){if(c)appData.project.paid[m]=c;else delete appData.project.paid[m];}prSave();}
+function prAnswer(id,v){appData.project.unknowns.find(y=>y.id===id).a=v.trim();prSave();}
+function prKpi(id,v){const w=appData.project.week,k=PR.weekKey(new Date());(w[k]=w[k]||{})[id]=v.trim();saveData();}
+function prNotes(v){appData.project.notes=v;saveData();}
+function prAdd(m){const i=$id('prAdd-'+m),t=i.value.trim();if(!t)return;appData.project.steps.push({id:'u'+Date.now(),m,t,done:false,mine:1});prSave();$id('prAdd-'+m)?.focus();}
+function prDel(id){const p=appData.project;p.steps=p.steps.filter(x=>x.id!==id);prSave();}
+function prToday(id){
+  const x=appData.project.steps.find(y=>y.id===id),k=d27Key();if(!x)return;
+  if(!appData.dayPlan)appData.dayPlan={};
+  const l=appData.dayPlan[k]=appData.dayPlan[k]||[];
+  if(l.some(y=>y.t===x.t)){showToast('Already in today’s plan');return;}
+  l.push({id:Date.now(),t:x.t,s:null,m:null,done:false});saveData();showToast('Added to today’s plan');
+}
+let prOpen=null;
+function prRender(){
+  const el=$id('prBody'),p=appData.project;if(!el)return;
+  if(!p){setText('prTitle','Project');setText('prSub','One big goal, broken into what to do next.');
+    setHTML('prBody',`<div class="empty"><div class="empty-t">No plan loaded</div><div class="empty-d">Load your plan file once and it saves to your account.</div><div class="empty-a"><button class="btn primary" onclick="document.getElementById('prFile').click()">Load plan file</button></div></div>`);return;}
+  setText('prTitle',p.title);setText('prSub',p.sub);
+  const now=new Date(),cur=PR.month(p,now),mn=m=>GP1.monthLabel(m),max=Math.max(1,...p.months.map(x=>x.pay));
+  if(prOpen===null)prOpen=new Set([cur.m]);
+  const plan=p.months.reduce((t,x)=>t+x.pay*100,0),got=Object.values(p.paid).reduce((t,x)=>t+x,0),pct=p.fundGoal?Math.min(100,p.fundSaved/p.fundGoal*100):0;
+  const step=(x,today)=>`<div class="pr-row${x.done?' done':''}"><input type="checkbox" class="ck" aria-label="Done: ${esc(x.t)}" ${x.done?'checked':''} onchange="prTick('steps','${esc(x.id)}')"><span class="grow"><span class="row-t">${esc(x.t)}</span>${today?`<span class="row-s">${esc(mn(x.m))}</span>`:''}</span>${x.done?'':`<button class="btn sm" onclick="prToday('${esc(x.id)}')">Do today</button>`}${x.mine&&!today?`<button class="ibtn sm" data-ico="x" aria-label="Remove ${esc(x.t)}" onclick="prDel('${esc(x.id)}')"></button>`:''}</div>`;
+  const nx=PR.next(p,4),wk=p.week[PR.weekKey(now)]||{},left=p.order.filter(o=>!PR.cleared(o)).length;
+  const lead=`<div class="lead"><div class="lead-top"><div><div class="lead-l">${esc(p.short)} fund</div><div class="lead-v">${prM(p.fundSaved)}<i> / ${prM(p.fundGoal)}</i></div></div>
+      <label class="lead-l" style="font-size:.85rem">In the fund<br><input class="hi" inputmode="decimal" value="${p.fundSaved?p.fundSaved/100:''}" placeholder="$0" onchange="prFund(this.value)"></label></div>
+    <div class="lead-c" style="margin-top:34px"><hr style="top:0" data-l="${prM(max*100)}"><hr style="top:100%" data-l="$0">${p.months.map(x=>`<b class="${(p.paid[x.m]||0)>=x.pay*100&&x.pay?'on':''}" style="--h:${(x.pay/max*100).toFixed(1)}%" title="${esc(mn(x.m))}: ${prM(x.pay*100)} planned"></b>`).join('')}</div>
+    <div class="lead-x">${p.months.map(x=>`<span style="flex:1;text-align:center">${esc(mn(x.m).slice(0,1))}</span>`).join('')}</div>
+    <div class="lead-f"><span>Planned payouts by month</span><span><b>${prM(got)}</b> paid out of <b>${prM(plan)}</b></span><span><b>${pct.toFixed(pct&&pct<10?1:0)}%</b> of the fund</span></div></div>`;
+  setHTML('prBody',`<div class="h-a pr-lead"><div>${lead}</div>
+    <section class="sec" style="margin:0"><div class="sec-h"><h3 class="sec-t">Do next</h3><span class="sec-sub">${p.steps.filter(x=>x.done).length} of ${p.steps.length} done</span></div>${nx.length?nx.map(x=>step(x,1)).join(''):'<p class="muted">Every step is done.</p>'}</section></div>
+  <div class="grid2">
+    <section class="sec"><div class="sec-h"><h3 class="sec-t">Pay in this order</h3><span class="sec-sub">${left?left+' to clear before the fund':'All clear'}</span></div>${p.order.map((o,i)=>`<div class="pr-row${PR.cleared(o)?' done':''}"><input type="checkbox" class="ck" aria-label="Cleared: ${esc(o.t)}" ${PR.cleared(o)?'checked':''} onchange="prTick('order','${esc(o.id)}')"><span class="grow"><span class="row-t">${i+1}. ${esc(o.t)}</span><span class="row-s">${o.amount==null?'Amount not known yet':prM(Math.max(0,o.amount-o.paid))+' left of '+prM(o.amount)}</span></span><input class="hi" inputmode="decimal" aria-label="Paid so far: ${esc(o.t)}" placeholder="Paid so far" value="${o.paid?o.paid/100:''}" onchange="prPaid('${esc(o.id)}',this.value)"></div>`).join('')}</section>
+    <section class="sec"><div class="sec-h"><h3 class="sec-t">Buy only when all are true</h3><span class="sec-sub">${p.gates.filter(x=>x.done).length} of ${p.gates.length}</span></div>${p.gates.map(x=>`<label class="pr-row${x.done?' done':''}"><input type="checkbox" class="ck" ${x.done?'checked':''} onchange="prTick('gates','${esc(x.id)}')"><span class="grow row-t">${esc(x.t)}</span></label>`).join('')}</section>
+  </div>
+  <section class="sec"><div class="sec-h"><h3 class="sec-t">Monday review</h3><span class="sec-sub">Week of ${esc(d27Date(PR.weekKey(now)))}</span></div><div class="pr-k">${p.kpis.map(k=>`<div class="pr-row"><span class="grow"><span class="row-t">${esc(k.t)}</span><span class="row-s">Target: ${esc(PR.kpiTarget(k,cur.m))}</span></span><input class="hi" aria-label="${esc(k.t)} this week" placeholder="This week" value="${esc(wk[k.id]||'')}" onchange="prKpi('${esc(k.id)}',this.value)"></div>`).join('')}</div></section>
+  <section class="sec"><div class="sec-h"><h3 class="sec-t">Month by month</h3><span class="sec-sub">Steps, targets and what was actually paid out</span></div>${p.months.map(x=>{const st=p.steps.filter(y=>y.m===x.m),rev=GP1.targetFor(gp1State(),x.m);
+    return `<details class="pr-m" data-m="${x.m}" ${prOpen.has(x.m)?'open':''}><summary><span class="grow">${esc(mn(x.m))}</span><span class="muted">${st.length?st.filter(y=>y.done).length+' of '+st.length+' steps':''}</span><span>${gp1Money(rev)}</span></summary>
+      <div class="pr-f"><span><b>${gp1Money(rev)}</b> revenue</span>${(x.facts||[]).map(f=>`<span>${esc(f)}</span>`).join('')}<span><b>${prM(x.pay*100)}</b> planned payout</span></div>
+      ${st.map(y=>step(y,0)).join('')}
+      <div class="pr-row"><span class="grow row-t">Actually paid out</span><input class="hi" inputmode="decimal" aria-label="Paid out in ${esc(mn(x.m))}" placeholder="$0" value="${p.paid[x.m]?p.paid[x.m]/100:''}" onchange="prDist('${x.m}',this.value)"></div>
+      <form class="pr-add" onsubmit="event.preventDefault();prAdd('${x.m}')"><input class="inp" id="prAdd-${x.m}" aria-label="Add a step to ${esc(mn(x.m))}" placeholder="Add a step"><button class="btn" type="submit">Add</button></form></details>`;}).join('')}</section>
+  <div class="grid2">
+    <section class="sec"><div class="sec-h"><h3 class="sec-t">Numbers still missing</h3><span class="sec-sub">${p.unknowns.filter(x=>x.a).length} of ${p.unknowns.length} found</span></div>${p.unknowns.map(x=>`<div class="pr-row"><span class="grow"><span class="row-t">${esc(x.t)}</span><span class="row-s">${esc(x.where)}</span></span><input class="hi wide" aria-label="${esc(x.t)}" placeholder="Answer" value="${esc(x.a)}" onchange="prAnswer('${esc(x.id)}',this.value)"></div>`).join('')}</section>
+    <section class="sec"><div class="sec-h"><h3 class="sec-t">Working on</h3></div>${p.run.map(x=>`<div class="pr-row"><span class="row-t">${esc(x)}</span></div>`).join('')}
+      <div class="sec-h" style="margin-top:22px"><h3 class="sec-t">Frozen for 2027</h3></div>${p.stop.map(x=>`<div class="pr-row"><span class="row-t dim">${esc(x)}</span></div>`).join('')}</section>
+  </div>
+  <section class="sec"><div class="sec-h"><h3 class="sec-t">Notes</h3></div><textarea class="ta" aria-label="Project notes" placeholder="Anything about this project" onchange="prNotes(this.value)">${esc(p.notes)}</textarea></section>`);
+  el.querySelectorAll('.pr-m').forEach(d=>d.addEventListener('toggle',()=>{d.open?prOpen.add(d.dataset.m):prOpen.delete(d.dataset.m);}));
+}
+
 
 const d27Key=()=>DP.key(new Date());
 const d27Fmt=m=>{const h=Math.floor(m/60);return (h%12||12)+':'+String(m%60).padStart(2,'0')+(h>=12?' PM':' AM');};
@@ -8074,6 +8225,26 @@ var GP1=(function(){
   /* The target must equal the sum of its parts, or the dashboard is lying.
      Checked at load rather than trusted - a typo in one generator would
      otherwise show up as a permanently unreachable goal. */
+  /* A private plan (appData.project, never in this public source) can replace the
+     default goal with its own generators and a target per month. It is stored as
+     s.plan and only used when it covers every month in GOAL.months. */
+  function validPlan(p){
+    return !!(p&&Array.isArray(p.generators)&&p.generators.length&&p.months&&GOAL.months.every(function(mk){
+      return p.months[mk]&&p.generators.every(function(g){return isFinite(p.months[mk][g.key])&&p.months[mk][g.key]>=0;});
+    }));
+  }
+  function setPlan(s,p){if(p&&!validPlan(p))return false;if(p)s.plan=p;else delete s.plan;return true;}
+  function gensFor(s,monthKey){
+    if(!validPlan(s.plan))return GOAL.generators;
+    return s.plan.generators.map(function(g){
+      var o={};for(var k in g)o[k]=g[k];
+      var v=s.plan.months[monthKey]?s.plan.months[monthKey][g.key]:0;
+      if(g.unitPrice){o.unitTarget=v;o.revenueTarget=v*g.unitPrice;}else o.revenueTarget=v;
+      return o;
+    });
+  }
+  function targetFor(s,monthKey){return gensFor(s,monthKey).reduce(function(t,g){return t+g.revenueTarget;},0);}
+
   function goalIntegrity(){
     var sum=GOAL.generators.reduce(function(t,g){return t+g.revenueTarget;},0);
     return{ok:sum===GOAL.monthlyTarget,sum:sum,target:GOAL.monthlyTarget};
@@ -8201,7 +8372,7 @@ var GP1=(function(){
    * unavailable - see resolveGenerator. Storing one does not make it win.
    */
   function setManual(s,monthKey,genKey,patch){
-    var g=generator(genKey);if(!g)return{ok:false,reason:'unknown_generator'};
+    var g=gensFor(s,monthKey).filter(function(x){return x.key===genKey;})[0];if(!g)return{ok:false,reason:'unknown_generator'};
     if(GOAL.months.indexOf(monthKey)<0)return{ok:false,reason:'month_out_of_range'};
     var m=monthState(s,monthKey),cur=m.manual[genKey]||{};
     if(patch.revenue!==undefined)cur.revenue=patch.revenue===null||patch.revenue===''?null:num(patch.revenue);
@@ -8220,7 +8391,13 @@ var GP1=(function(){
    * truth cannot answer, and the result says `manual` so the UI can label it.
    */
   function resolveGenerator(g,mst){
-    var live=mst&&mst.live&&mst.live.generators&&mst.live.generators[g.key];
+    var all=mst&&mst.live&&mst.live.generators,live=all&&all[g.key];
+    /* A plan line can cover several businesses (print is PVI plus CPG). Cash only. */
+    if(all&&g.live){
+      var on=g.live.map(function(k){return all[k];}).filter(function(x){return x&&x.available;});
+      live=on.length?{available:true,cash:on.reduce(function(t,x){return t+num(x.cash);},0),
+        source:on.map(function(x){return x.source;}).filter(Boolean).join(' + ')||g.source}:undefined;
+    }
     var man=(mst&&mst.manual&&mst.manual[g.key])||{};
     var out={
       sourceKind:'none',sourceLabel:g.source||null,unavailableReason:null,
@@ -8251,7 +8428,8 @@ var GP1=(function(){
         out.units=Math.max(0,num(man.units));
         /* MRR is always derived from retained units × price. It is never a
            number anyone types, so it cannot disagree with the headcount. */
-        out.mrr=out.units*g.unitPrice;
+        if(g.basis==='mrr')out.mrr=out.units*g.unitPrice;
+        else out.cash=out.units*g.unitPrice;
       }
     }
     return out;
@@ -8346,11 +8524,11 @@ var GP1=(function(){
   function compute(s,monthKey,now){
     var meta=monthMeta(monthKey,now),week=weekMeta(meta,now);
     var mst=s.months[monthKey]||{manual:{},live:null,weeks:{}};
-    var gens=GOAL.generators.map(function(g){
+    var defs=gensFor(s,monthKey),gens=defs.map(function(g){
       return computeGenerator(g,resolveGenerator(g,mst),meta,week);
     });
 
-    var target=GOAL.monthlyTarget;
+    var target=defs.reduce(function(t,g){return t+g.revenueTarget;},0);
     var actual=gens.reduce(function(t,g){return t+g.actual;},0);
     var projected=gens.reduce(function(t,g){return t+g.projected;},0);
     var remaining=Math.max(0,target-actual);
@@ -8417,8 +8595,8 @@ var GP1=(function(){
       liveAt:mst.liveAt||null,
       /* True only when every generator that HAS a system of record is reading
          from it. One manual fallback is enough to stop calling this live. */
-      liveComplete:gens.every(function(g){
-        return g.sourceKind==='live'||generator(g.key).source==null;
+      liveComplete:gens.every(function(g,i){
+        return g.sourceKind==='live'||defs[i].source==null;
       })
     };
   }
@@ -8489,7 +8667,7 @@ var GP1=(function(){
                locked:true,hasData:true};
       }
       if(!hasData){
-        return{month:mk,label:meta.label,phase:meta.phase,target:GOAL.monthlyTarget,
+        return{month:mk,label:meta.label,phase:meta.phase,target:targetFor(s,mk),
                actual:null,pct:null,status:null,locked:false,hasData:false};
       }
       var r=compute(s,mk,now);
@@ -8507,7 +8685,7 @@ var GP1=(function(){
     m.weeks[weekKey]=w;return w;
   }
 
-  return{
+  return{setPlan:setPlan,validPlan:validPlan,targetFor:targetFor,
     GOAL:GOAL,goalIntegrity:goalIntegrity,generator:generator,
     ensure:ensure,monthState:monthState,activeMonth:activeMonth,selectMonth:selectMonth,
     monthMeta:monthMeta,weekMeta:weekMeta,monthKeyOf:monthKeyOf,monthLabel:monthLabel,
@@ -8525,7 +8703,11 @@ if(typeof window!=='undefined')window.GP1=GP1;
    actuals, it never reaches into the business database.
    ═══════════════════════════════════════════════════════════════════════════ */
 
-function gp1State(){return GP1.ensure(appData);}
+function gp1State(){
+  var s=GP1.ensure(appData),p=appData.project&&appData.project.revenue;
+  if(s.plan!==p)GP1.setPlan(s,p||null);
+  return s;
+}
 function gp1Month(){return GP1.activeMonth(gp1State(),new Date());}
 function gp1Model(){return GP1.compute(gp1State(),gp1Month(),new Date());}
 
@@ -8698,17 +8880,17 @@ function gp1GenCard(g,meta){
         '<div class="prog"><div class="prog-f" style="width:'+upct+'%"></div></div>'+
       '</div>'+
       '<div class="gp1-facts">'+
-        '<div><span>Subscriber gap</span><b>'+gp1Int(g.units.gap)+'</b></div>'+
-        '<div><span>MRR</span><b>'+gp1Money(g.mrr)+'</b></div>'+
+        '<div><span>'+(g.recurring?'Subscriber gap':'Still to sell')+'</span><b>'+gp1Int(g.units.gap)+'</b></div>'+
+        '<div><span>'+(g.recurring?'MRR':'Revenue')+'</span><b>'+gp1Money(g.actual)+'</b></div>'+
         '<div><span>Revenue gap</span><b>'+gp1Money(g.gap)+'</b></div>'+
         '<div><span>Needed / day</span><b>'+gp1Int(g.units.requiredPerDay)+' '+esc(g.units.noun)+(g.units.requiredPerDay===1?'':'s')+'</b></div>'+
         '<div><span>Needed / week</span><b>'+gp1Int(g.units.requiredPerWeek)+' '+esc(g.units.noun)+(g.units.requiredPerWeek===1?'':'s')+'</b></div>'+
-        '<div><span>Net this month</span><b>'+(g.units.net>0?'+':'')+gp1Int(g.units.net)+'</b></div>'+
+        (g.recurring?'<div><span>Net this month</span><b>'+(g.units.net>0?'+':'')+gp1Int(g.units.net)+'</b></div>':'')+
       '</div>'+
       (g.units.historical>g.units.active
         ? '<div class="gp1-note">'+gp1Int(g.units.historical)+' have ever subscribed; '+gp1Int(g.units.active)+' are active. Only active retained '+esc(g.units.label)+' count toward Growth Point 1.</div>'
         : '')+
-      (g.cash>0?'<div class="gp1-note">'+gp1Money(g.cash)+' collected in cash this month, tracked separately from the '+gp1Money(g.mrr)+' run rate.</div>':'');
+      (g.recurring&&g.cash>0?'<div class="gp1-note">'+gp1Money(g.cash)+' collected in cash this month, tracked separately from the '+gp1Money(g.mrr)+' run rate.</div>':'');
   }else{
     body+=
       '<div class="gp1-facts">'+
@@ -8728,7 +8910,7 @@ function gp1GenCard(g,meta){
     var man=(gp1State().months[meta.monthKey]||{manual:{}}).manual[g.key]||{};
     input='<div class="gp1-input">'+
       (g.units
-        ?'<label>Active '+esc(g.units.label)+'<input type="number" min="0" step="1" class="hi" value="'+(man.units!=null?man.units:'')+'" oninput="gp1SetManual(\''+g.key+'\',\'units\',this.value)"></label>'
+        ?'<label>'+(g.recurring?'Active ':'This month: ')+esc(g.units.label)+'<input type="number" min="0" step="1" class="hi" value="'+(man.units!=null?man.units:'')+'" oninput="gp1SetManual(\''+g.key+'\',\'units\',this.value)"></label>'
         :'<label>Revenue this month<input type="number" min="0" step="1" class="hi" value="'+(man.revenue!=null?man.revenue:'')+'" oninput="gp1SetManual(\''+g.key+'\',\'revenue\',this.value)"></label>')+
       '<label class="grow">Note<input type="text" class="hi grow" value="'+esc(man.note||'')+'" oninput="gp1SetManual(\''+g.key+'\',\'note\',this.value)"></label>'+
       '</div>'+
@@ -8751,7 +8933,10 @@ function gp1GenCard(g,meta){
 function gp1RenderPage(){
   var s=gp1State(),m=gp1Model();
 
-  /* Month selector - same target on every one of them. */
+  var flat=!s.plan;
+  setText('gp1Lead',flat?gp1Money(m.target)+' every month of 2027.':gp1Money(m.target)+' in '+m.monthLabel+', from '+(appData.project?.title||'your plan')+'.');
+  setText('gp1HistSub',flat?'Same target every month':'Targets step up each month');
+  /* Month selector */
   var sel=document.getElementById('gp1Months');
   if(sel){
     sel.innerHTML=GP1.GOAL.months.map(function(mk){

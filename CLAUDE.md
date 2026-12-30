@@ -228,6 +228,15 @@ node desktop/test/authorization.test.js
 - **This repo and the deployed page are public.** Goals and habits are private and are loaded
   from a file in the app. Never write them into the source, tests or docs.
 
+### Project page (one big goal)
+- `appData.project` holds a private plan (steps by month, payment order, purchase conditions, weekly KPIs, payouts, open numbers).
+  It loads from a file with `kind:'joshos-project'`. **Never write the plan's name, targets, debts or taxes into source, tests or docs.**
+- The nav label is "Project" until a plan is loaded, then the plan's own short name (`prNames()`).
+- Pure logic is the marked block `PROJECT-PLAN:BEGIN … END`, tested by `node desktop/test/project-plan.test.js`.
+  Reloading a file updates the plan and keeps ticks, payments, answers and added steps, matched by `id`.
+- If the plan has `revenue`, Growth Point 1 uses its generators and monthly targets (`GP1.setPlan`) instead of `GP1.GOAL`.
+  `GP1.GOAL` stays the default when no plan is loaded. Generators without a live source are typed in and labelled manual.
+
 ## Do Not
 - Do not use React, Vue, or any framework
 - Do not split index.html into multiple files
