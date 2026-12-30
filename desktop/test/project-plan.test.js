@@ -18,6 +18,7 @@ const rev=()=>({generators:[{key:'print',label:'Print',basis:'cash',live:['preci
 const now=new Date(2027,0,16,12);
 t('accepts a good file',()=>assert.equal(PR.check(file()),null));
 t('refuses other files',()=>{assert.ok(PR.check({goals:[]}));assert.ok(PR.check(null));const d=file();d.steps[0].id='x" onclick="';assert.equal(PR.check(d),'bad_steps');const e=file();e.order[0].amount=1.5;assert.equal(PR.check(e),'bad_order');});
+t('photo must be an embedded image and survives a file without one',()=>{const d=file();d.image='https://x.test/a.png';assert.equal(PR.check(d),'bad_image');d.image='data:image/webp;base64,AA\");x';assert.equal(PR.check(d),'bad_image');d.image='data:image/webp;base64,AAAA';assert.equal(PR.check(d),null);const m=PR.merge(null,d);assert.equal(PR.merge(m,file()).image,d.image);});
 t('money becomes integer cents',()=>{const m=PR.merge(null,file());assert.equal(m.fundGoal,100000);assert.equal(m.order[0].amount,5000);assert.equal(m.order[1].amount,null);});
 t('reloading keeps progress and added steps',()=>{const m=PR.merge(null,file());m.steps[0].done=true;m.steps.push({id:'u9',m:'2027-03',t:'Mine',done:false,mine:1});m.order[0].paid=2500;m.unknowns[0].a='42';m.paid['2027-01']=900;m.fundSaved=7;m.notes='n';
   const d=file();d.steps[0].t='Second, reworded';const r=PR.merge(m,d);

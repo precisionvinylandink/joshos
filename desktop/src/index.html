@@ -1501,6 +1501,20 @@ html.shell #tb{padding-left:88px}
 .lead-c{margin-top:88px}.ph-actions{flex-wrap:wrap;min-width:0}
 @media(max-width:820px){.ph-actions{flex-shrink:1}.ph-actions .status{white-space:normal}}
 /* project page */
+.lead.field{--bg:var(--field);--text-dim:#dde8e0;position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(180deg,rgba(5,13,10,.82) 0%,rgba(5,13,10,.38) 45%,rgba(5,13,10,.9) 100%),var(--terrain) 50% 40%/cover var(--field)}
+.field .lead-v i{color:#a9bfb0}.field .lead-x{color:#c3d3c9;margin-left:0}.field .lead-f{color:#dde8e0}.field .lead-c{margin:34px 0 0}.field .lead-c b::before{width:100%;max-width:none;border-radius:4px 4px 0 0;background:rgba(222,234,226,.3)}.field .lead-c{gap:6px}.field .lead-c b.on::before{background:var(--signal)}.field .lead-c b:hover::before{background:#fff}
+.pr-in{display:grid;gap:5px;font-size:.85rem!important}
+/* the photo is shown whole and unedited; its black studio ground is the card */
+.lead.field.pic{background:#000}.pr-pic{background:center/100% auto no-repeat;aspect-ratio:16/9}
+.pic .lead-c{flex:none;height:54px;min-height:0;margin-top:auto}
+@media(min-width:821px){.lead.pic{min-height:600px}.pr-pic{position:absolute;z-index:-1;left:0;right:0;top:52px}}
+@media(max-width:820px){.pr-pic{margin:14px -18px 0}.pic .lead-c{margin-top:0}}
+/* vision and the longer habit list */
+.vis{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:18px 40px}.vis h3{font-size:1.75rem;font-weight:450;letter-spacing:-.04em;line-height:1.15;margin-bottom:14px}.vis p{font-size:1rem;line-height:1.7;color:var(--text-dim)}
+.vis ol{list-style:none;display:grid;gap:7px}.vis li{display:flex;gap:12px;color:var(--text-dim)}.vis li b{width:14px;color:var(--text-muted);font-weight:500}.vis li:first-of-type{color:var(--text);font-weight:600}
+#d27Hab{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:0 18px;align-items:start}
+@media(min-width:1200px){.d27-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.7fr) minmax(0,1fr)}.d27-card:nth-child(2),.d27-card:nth-child(4){grid-row:1/span 2}.d27-card:nth-child(2){grid-column:2}.d27-card:nth-child(4){grid-column:3}.d27-card:nth-child(3){grid-column:1}}
+@media(max-width:820px){.vis{grid-template-columns:1fr}.vis h3{font-size:1.5rem}}
 .pr-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:0 36px}.pr-k .pr-row:last-child{border-bottom:1px solid var(--border)}
 .lead .hi::placeholder{color:#dbe5ff}.gp1-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}.gp1-input .hi{flex:none;height:34px;width:100%}
 .pr-row{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--border);min-height:46px}.pr-row:last-child{border:0}.pr-row>.grow{min-width:0}
@@ -1515,7 +1529,6 @@ html.shell #tb{padding-left:88px}
 .d27-grid{gap:var(--gap);margin-bottom:var(--gap)}.d27-card,.goalgrp{border:0;border-radius:var(--r-lg);background:var(--surface)}.d27-card{padding:20px 22px}.goalgrp{padding:0 22px;margin-bottom:var(--gap)}
 .d27-card .btn{background:var(--surface2)}.d27-card .btn:hover{background:var(--surface3)}
 .d27-oz{font-size:2.2rem;font-weight:350;letter-spacing:-.045em}.d27-time{width:78px}
-@media(min-width:1200px){.d27-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:820px){.d27-bar .btn{padding:0 18px}.d27-bar .inp{padding:0 18px}}
 </style>
 </head>
@@ -2134,6 +2147,7 @@ html.shell #tb{padding-left:88px}
               <button class="btn quiet" onclick="document.getElementById('vbFile').click()">Load goals file</button>
             </div>
           </details>
+          <div id="vbVision"></div>
           <div id="vbSummary" class="mstrip"></div>
           <div id="vbGrid"></div>
           <div id="vbEmpty" class="empty" style="display:none">
@@ -4080,6 +4094,7 @@ var PR=(function(){
     if(!list(d.steps,function(x){return/^\d{4}-\d{2}$/.test(x.m);}))return'bad_steps';
     if(!list(d.gates)||!list(d.kpis)||!list(d.unknowns))return'bad_lists';
     if(!list(d.order,function(x){return x.amount==null||whole(x.amount);}))return'bad_order';
+    if(d.image!=null&&!(typeof d.image==='string'&&d.image.length<200000&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+\/=]+$/.test(d.image)))return'bad_image';
     if(!Array.isArray(d.months)||!d.months.every(function(x){return x&&/^\d{4}-\d{2}$/.test(x.m)&&whole(x.pay);}))return'bad_months';
     return null;
   }
@@ -4088,7 +4103,7 @@ var PR=(function(){
     prev=prev||{};
     var old=function(k){var o={};(prev[k]||[]).forEach(function(x){o[x.id]=x;});return o;};
     var os=old('steps'),og=old('gates'),oo=old('order'),ou=old('unknowns');
-    return{title:d.title,short:d.short,sub:d.sub||'',fundGoal:d.fundGoal*100,fundSaved:prev.fundSaved||0,
+    return{title:d.title,short:d.short,sub:d.sub||'',image:d.image||prev.image||'',fundGoal:d.fundGoal*100,fundSaved:prev.fundSaved||0,
       steps:d.steps.map(function(x){return{id:x.id,m:x.m,t:x.t,done:!!(os[x.id]&&os[x.id].done)};})
         .concat((prev.steps||[]).filter(function(x){return x.mine;})),
       gates:d.gates.map(function(x){return{id:x.id,t:x.t,done:!!(og[x.id]&&og[x.id].done)};}),
@@ -4158,10 +4173,11 @@ function prRender(){
   if(prOpen===null)prOpen=new Set([cur.m]);
   const plan=p.months.reduce((t,x)=>t+x.pay*100,0),got=Object.values(p.paid).reduce((t,x)=>t+x,0),pct=p.fundGoal?Math.min(100,p.fundSaved/p.fundGoal*100):0;
   const step=(x,today)=>`<div class="pr-row${x.done?' done':''}"><input type="checkbox" class="ck" aria-label="Done: ${esc(x.t)}" ${x.done?'checked':''} onchange="prTick('steps','${esc(x.id)}')"><span class="grow"><span class="row-t">${esc(x.t)}</span>${today?`<span class="row-s">${esc(mn(x.m))}</span>`:''}</span>${x.done?'':`<button class="btn sm" onclick="prToday('${esc(x.id)}')">Do today</button>`}${x.mine&&!today?`<button class="ibtn sm" data-ico="x" aria-label="Remove ${esc(x.t)}" onclick="prDel('${esc(x.id)}')"></button>`:''}</div>`;
-  const nx=PR.next(p,4),wk=p.week[PR.weekKey(now)]||{},left=p.order.filter(o=>!PR.cleared(o)).length;
-  const lead=`<div class="lead"><div class="lead-top"><div><div class="lead-l">${esc(p.short)} fund</div><div class="lead-v">${prM(p.fundSaved)}<i> / ${prM(p.fundGoal)}</i></div></div>
-      <label class="lead-l" style="font-size:.85rem">In the fund<br><input class="hi" inputmode="decimal" value="${p.fundSaved?p.fundSaved/100:''}" placeholder="$0" onchange="prFund(this.value)"></label></div>
-    <div class="lead-c" style="margin-top:34px"><hr style="top:0" data-l="${prM(max*100)}"><hr style="top:100%" data-l="$0">${p.months.map(x=>`<b class="${(p.paid[x.m]||0)>=x.pay*100&&x.pay?'on':''}" style="--h:${(x.pay/max*100).toFixed(1)}%" title="${esc(mn(x.m))}: ${prM(x.pay*100)} planned"></b>`).join('')}</div>
+  const nx=PR.next(p,8),wk=p.week[PR.weekKey(now)]||{},left=p.order.filter(o=>!PR.cleared(o)).length;
+  const lead=`<div class="lead field${p.image?' pic':''}"><div class="lead-top"><div><div class="lead-l">${esc(p.short)} fund</div><div class="lead-v">${prM(p.fundSaved)}<i> / ${prM(p.fundGoal)}</i></div></div>
+      <label class="lead-l pr-in">In the fund<input class="hi" inputmode="decimal" value="${p.fundSaved?p.fundSaved/100:''}" placeholder="$0" onchange="prFund(this.value)"></label></div>
+    ${p.image?`<div class="pr-pic" role="img" aria-label="${esc(p.short)}" style="background-image:url(${p.image})"></div>`:''}
+    <div class="lead-c">${p.months.map(x=>`<b class="${(p.paid[x.m]||0)>=x.pay*100&&x.pay?'on':''}" style="--h:${(x.pay/max*100).toFixed(1)}%" title="${esc(mn(x.m))}: ${prM(x.pay*100)} planned"></b>`).join('')}</div>
     <div class="lead-x">${p.months.map(x=>`<span style="flex:1;text-align:center">${esc(mn(x.m).slice(0,1))}</span>`).join('')}</div>
     <div class="lead-f"><span>Planned payouts by month</span><span><b>${prM(got)}</b> paid out of <b>${prM(plan)}</b></span><span><b>${pct.toFixed(pct&&pct<10?1:0)}%</b> of the fund</span></div></div>`;
   setHTML('prBody',`<div class="h-a pr-lead"><div>${lead}</div>
@@ -4263,7 +4279,8 @@ const VB_STATES=[['','Open'],['done','Done'],['auto','Autopilot'],['2028','2028'
 let vbOpen=null;
 function renderVB(){
   const grid=$id('vbGrid'),emp=$id('vbEmpty');if(!grid)return;
-  const items=appData.visionBoard||[],sum=$id('vbSummary');
+  const items=appData.visionBoard||[],sum=$id('vbSummary'),vis=appData.vision;
+  setHTML('vbVision',vis?`<section class="sec vis"><div><h3>${esc(vis.title)}</h3>${vis.lines.map(x=>`<p>${esc(x)}</p>`).join('')}</div><div><div class="eyebrow" style="margin-bottom:12px">The order of everything</div><ol>${vis.order.map((x,i)=>`<li><b>${i+1}</b>${esc(x)}</li>`).join('')}</ol></div></section>`:'');
   if(emp)emp.style.display=items.length?'none':'';
   if(sum)sum.style.display=items.length?'':'none';
   if(!items.length){grid.innerHTML='';paintIcons(emp);return;}
@@ -4307,10 +4324,15 @@ function delVB(id){
 async function d27LoadFile(inp){
   const file=inp.files[0];inp.value='';if(!file)return;
   let d;try{d=JSON.parse(await file.text());}catch(e){d=null;}
+  d27Load(d);
+}
+function d27Load(d){
   if(!d||!Array.isArray(d.goals)||!d.goals.every(g=>g&&g.k&&g.title)){showToast('That is not a goals file');return;}
   const res=DP.merge(appData.visionBoard,d.goals,Date.now());appData.visionBoard=res.board;
   appData.habits=appData.habits||[];
   (d.habits||[]).forEach(h=>{if(h.id&&h.t&&/^[\w-]+$/.test(h.id)&&!appData.habits.some(x=>x.id===h.id))appData.habits.push({id:h.id,t:String(h.t),...(h.wk?{wk:1}:{})});});
+  const v=d.vision,str=a=>Array.isArray(a)&&a.length&&a.every(x=>typeof x==='string');
+  if(v&&typeof v.title==='string'&&str(v.lines)&&str(v.order))appData.vision={title:v.title,lines:v.lines,order:v.order};
   vbOpen=null;saveData();renderVB();renderHome();
   showToast(res.added?`Loaded ${res.added} goals`:'Goals are up to date');
 }

@@ -225,13 +225,15 @@ node desktop/test/authorization.test.js
   `visionBoard` (now the 2027 Goals page, with `group`, `sub`, `due`, `state`) all ride `joshos_state`.
 - The parser, streak and goal-merge logic is the marked block `DAY-PLAN:BEGIN … END`: DOM-free,
   clock-injectable, tested by `node desktop/test/day-plan.test.js`.
-- **This repo and the deployed page are public.** Goals and habits are private and are loaded
+- The goals file can also carry `vision` (`title`, `lines`, `order`), shown at the top of 2027 Goals from `appData.vision`.
+- **This repo and the deployed page are public.** Goals, habits and vision are private and are loaded
   from a file in the app. Never write them into the source, tests or docs.
 
 ### Project page (one big goal)
 - `appData.project` holds a private plan (steps by month, payment order, purchase conditions, weekly KPIs, payouts, open numbers).
   It loads from a file with `kind:'joshos-project'`. **Never write the plan's name, targets, debts or taxes into source, tests or docs.**
 - The nav label is "Project" until a plan is loaded, then the plan's own short name (`prNames()`).
+- The plan can carry one `image` (embedded, under 200 KB). It is private too: never add it to the repo. The fund card is dark (`.lead.field`); with an image it goes black and shows the photo whole, never cut out or masked.
 - Pure logic is the marked block `PROJECT-PLAN:BEGIN … END`, tested by `node desktop/test/project-plan.test.js`.
   Reloading a file updates the plan and keeps ticks, payments, answers and added steps, matched by `id`.
 - If the plan has `revenue`, Growth Point 1 uses its generators and monthly targets (`GP1.setPlan`) instead of `GP1.GOAL`.
