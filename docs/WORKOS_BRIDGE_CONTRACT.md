@@ -194,7 +194,7 @@ their `data` — forward compatible.
 ## 4.5 Growth Point 1 metrics (`GET /metrics`)
 
 Growth Point 1 is JoshOS's revenue operating goal: **$53,990 every month**,
-August 2026 through February 2027, the same target each month.
+January through December 2027, the same target each month.
 
 **JoshOS owns the goal. WorkOS owns the actuals.** Every gap, pace, projection
 and status is computed in JoshOS from the goal and the clock; this endpoint

@@ -116,8 +116,8 @@ substitute a quote's `valid_until` for a production due date — they are
 different facts, and §6.1 of the contract explains why.
 
 ### Growth Point 1 (revenue goal)
-The revenue operating goal: **$53,990/month**, August 2026 → February 2027, the
-same target every month. Lives in the marked block `GROWTH-POINT-1:BEGIN … END`
+The revenue operating goal: **$53,990/month**, January → December 2027, the
+same target every month (reset Dec 30, 2026; 2026 months are out of range). Lives in the marked block `GROWTH-POINT-1:BEGIN … END`
 inside `index.html` — DOM-free and clock-injectable like the WorkOS engine, and
 extracted by `desktop/test/growth-point-1.test.js`.
 
