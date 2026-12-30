@@ -51,11 +51,19 @@ Never hardcode colors. Always use CSS vars:
 - `var(--text)` — primary text
 - `var(--text-dim)` — secondary text
 - `var(--text-muted)` — tertiary/disabled text
-- `var(--accent)` — primary accent (default: #c8f535 lime green)
-- `var(--accent2)` — secondary accent (default: #ff5c1a orange)
-- `var(--font-display)` — Bebas Neue
-- `var(--font-mono)` — IBM Plex Mono
-- `var(--font-body)` — IBM Plex Sans
+- `var(--accent)`: primary accent (default: #1c50cf blue)
+- `var(--accent2)`: warning family (default: #8a5a00 amber)
+- `var(--signal)`: the one orange signal; `var(--blue)`: the lead-card gradient; `var(--field)` and `var(--terrain)`: the dark terrain card
+- `var(--font-body)`: Inter, used everywhere (`--font-mono` points at it)
+
+### The look ("Daylight", Dec 2026)
+Light grey canvas, white cards, pill buttons. Only two dark surfaces on Home: the blue Growth Point 1
+card (`.lead`) and the terrain action card (`.mission`, also Focus mode). Do not add more.
+- The rules live in one block at the end of the stylesheet, marked `JOSHOS "DAYLIGHT" LOOK`.
+- The pill navigation (`#pn`, `#sn`) is built by `pnSync()` from the `#sb` list. Add screens to `#sb` only;
+  `#sb` itself shows as the phone drawer.
+- The bars in the Growth Point 1 card are goal pace per day, not daily sales.
+- The terrain image was generated for this app and is embedded to keep the single-file rule.
 
 ### Auth + cloud state (personal)
 JoshOS is an **authenticated, cloud-first** app. The Supabase project is
