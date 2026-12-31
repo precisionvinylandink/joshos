@@ -9,8 +9,8 @@
  */
 'use strict';
 
-const SB_URL = 'https://lavbxjegicshhfvytapb.supabase.co';
-const SB_KEY = 'sb_publishable_qVrrcHmlp8g19P08nOWqOQ_bdrDZ9LH';
+const SB_URL = 'https://ppmfmuvalcbuqinemetr.supabase.co';
+const SB_KEY = 'sb_publishable_nEPdUgKFjnaJ-FJDZDDCdg_6ws7j4t6';
 const EMAIL = process.env.JOSHOS_TEST_EMAIL;
 const PW = process.env.JOSHOS_TEST_PW;
 const DEVICE = 'deviceB-node';

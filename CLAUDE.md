@@ -67,10 +67,10 @@ card (`.lead`) and the terrain action card (`.mission`, also Focus mode). Do not
 
 ### Auth + cloud state (personal)
 JoshOS is an **authenticated, cloud-first** app. The Supabase project is
-`joshos-sync` (`lavbxjegicshhfvytapb`).
+`josh-os` (`ppmfmuvalcbuqinemetr`), on Josh's personal Supabase account (josh.sonnenberg@outlook.com). Moved from `joshos-sync` in the PVI account on 2026-12-30.
 
 ```javascript
-const SB_URL = 'https://lavbxjegicshhfvytapb.supabase.co';
+const SB_URL = 'https://ppmfmuvalcbuqinemetr.supabase.co';
 const SB_KEY = 'sb_publishable_…'; // publishable key — safe to ship, grants nothing alone
 ```
 
